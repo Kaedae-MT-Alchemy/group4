@@ -16,6 +16,9 @@ import 'about_screen.dart';
 import 'services_screen.dart';
 import 'insights_screen.dart';
 import 'contact_screen.dart';
+import '../widgets/brand_logo.dart';
+import '../widgets/home_sections.dart';
+import '../widgets/testimonials_section.dart';
 import 'organizations_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -92,18 +95,7 @@ class _HomeScreenState extends State<HomeScreen>
       titleSpacing: desktop ? 48 : 18,
       title: Row(
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            decoration: BoxDecoration(
-              color: AppTheme.deepBlue,
-              borderRadius: BorderRadius.circular(13),
-            ),
-            child: const Icon(
-              Icons.auto_awesome_rounded,
-              color: AppTheme.softYellow,
-            ),
-          ),
+          const BrandLogo(size: 42, radius: 12),
           const SizedBox(width: 12),
           const Text(
             'MT Alchemy',
@@ -349,7 +341,12 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ),
         const SizedBox(height: 22),
+        const BrowsingAsStrip(),
+        const ActivitiesStrip(),
+        const SizedBox(height: 22),
         _alchemyMethod(),
+        const AboutIntro(),
+        const WhatWeDoSection(),
         const SizedBox(height: 34),
         _sectionTitle(
           'DEVELOP WHAT MATTERS',
@@ -400,9 +397,13 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         ),
         const SizedBox(height: 18),
+        const FeaturedCoursesRow(),
         _organisationSection(),
+        const FeaturedProductsRow(),
         const SizedBox(height: 24),
         _impactSection(),
+        const TestimonialsSection(),
+        const HomeFinalCta(),
         const SizedBox(height: 30),
       ],
     );
@@ -414,9 +415,15 @@ class _HomeScreenState extends State<HomeScreen>
       children: [
         _hero(),
         const SizedBox(height: 18),
+        const SizedBox(height: 18),
+        const BrowsingAsStrip(),
+        const ActivitiesStrip(),
+        const SizedBox(height: 18),
         _journeyCard(),
         const SizedBox(height: 18),
         _alchemyMethod(),
+        const AboutIntro(),
+        const WhatWeDoSection(),
         const SizedBox(height: 28),
         _sectionTitle(
           'DEVELOP WHAT MATTERS',
@@ -453,9 +460,13 @@ class _HomeScreenState extends State<HomeScreen>
           height: 250,
         ),
         const SizedBox(height: 18),
+        const FeaturedCoursesRow(),
         _organisationSection(),
+        const FeaturedProductsRow(),
         const SizedBox(height: 20),
         _impactSection(),
+        const TestimonialsSection(),
+        const HomeFinalCta(),
         const SizedBox(height: 30),
       ],
     );
@@ -535,6 +546,16 @@ class _HomeScreenState extends State<HomeScreen>
                             color: Colors.white.withValues(alpha: 0.78),
                             fontSize: 15,
                             height: 1.55,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          'Elevate your value: master human intelligence in a rapidly evolving AI-driven world.',
+                          style: TextStyle(
+                            color: AppTheme.softYellow.withValues(alpha: 0.95),
+                            fontSize: 14,
+                            height: 1.5,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                         const SizedBox(height: 24),
@@ -617,7 +638,7 @@ class _HomeScreenState extends State<HomeScreen>
               'YOUR TRANSFORMATION',
               style: TextStyle(
                 color: AppTheme.greyText,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
                 letterSpacing: 1.1,
               ),
@@ -665,7 +686,7 @@ class _HomeScreenState extends State<HomeScreen>
                       '${(value * 100).round()}% of your learning path',
                       style: const TextStyle(
                         color: AppTheme.greyText,
-                        fontSize: 10,
+                        fontSize: 11,
                       ),
                     ),
                   ],
@@ -730,7 +751,7 @@ class _HomeScreenState extends State<HomeScreen>
                 'ALCHEMY METHOD',
                 style: TextStyle(
                   color: AppTheme.purple,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.1,
                 ),
@@ -781,7 +802,7 @@ class _HomeScreenState extends State<HomeScreen>
                 'ALCHEMY METHOD',
                 style: TextStyle(
                   color: AppTheme.purple,
-                  fontSize: 10,
+                  fontSize: 11,
                   fontWeight: FontWeight.w800,
                   letterSpacing: 1.1,
                 ),
@@ -844,7 +865,7 @@ class _HomeScreenState extends State<HomeScreen>
               number,
               style: TextStyle(
                 color: foreground,
-                fontSize: 8,
+                fontSize: 10,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -934,7 +955,7 @@ class _HomeScreenState extends State<HomeScreen>
                     eyebrow,
                     style: TextStyle(
                       color: titleColor.withValues(alpha: 0.85),
-                      fontSize: 9,
+                      fontSize: 11,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
                     ),
@@ -1146,13 +1167,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
         );
       },
-      child: const Center(
-        child: Icon(
-          Icons.auto_awesome_rounded,
-          color: AppTheme.softYellow,
-          size: 38,
-        ),
-      ),
+      child: const Center(child: BrandMark(size: 96)),
     );
   }
 
@@ -1170,7 +1185,7 @@ class _HomeScreenState extends State<HomeScreen>
         text,
         style: const TextStyle(
           color: AppTheme.deepBlue,
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
         ),
@@ -1186,7 +1201,7 @@ class _HomeScreenState extends State<HomeScreen>
           eyebrow,
           style: const TextStyle(
             color: AppTheme.purple,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.2,
           ),
@@ -1281,7 +1296,7 @@ class _HomeScreenState extends State<HomeScreen>
             return;
           default: return;
         }
-        _open(page!);
+        _open(page);
       },
       destinations: const [
         NavigationDestination(
@@ -1343,7 +1358,12 @@ class _HoverShellState extends State<_HoverShell> {
           0,
           hovered ? -5 : 0,
           0,
-        )..scale(hovered ? 1.012 : 1.0),
+        )..scaleByDouble(
+          hovered ? 1.012 : 1.0,
+          hovered ? 1.012 : 1.0,
+          1.0,
+          1.0,
+        ),
         transformAlignment: Alignment.center,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
@@ -1394,7 +1414,7 @@ class _JourneyDot extends StatelessWidget {
           label,
           style: const TextStyle(
             color: AppTheme.greyText,
-            fontSize: 8,
+            fontSize: 10,
             fontWeight: FontWeight.w600,
           ),
         ),

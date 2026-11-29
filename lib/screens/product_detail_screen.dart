@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../settings/site_settings.dart';
 import '../store/cart_provider.dart';
 import '../store/product_models.dart';
 import '../store/store_service.dart';
@@ -92,7 +93,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       padding: const EdgeInsets.all(36),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppTheme.deepBlue, Color(0xFF344C76)],
+          colors: [AppTheme.deepBlue, Color(0xFF3A22C4)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -184,7 +185,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           if (p.isPhysical) ...[
             row(Icons.numbers_rounded, 'Stock quantity', '${p.stock}'),
             row(Icons.local_shipping_outlined, 'Shipping',
-                'Shipping required (${money(kShippingFee)} flat rate)'),
+                'Shipping required (${money(SiteSettings.instance.shippingFee.value)} flat rate)'),
             if (p.weightKg > 0)
               row(Icons.scale_outlined, 'Weight',
                   '${p.weightKg.toStringAsFixed(2)} kg'),

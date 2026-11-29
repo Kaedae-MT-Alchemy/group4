@@ -4,14 +4,24 @@ import 'package:provider/provider.dart';
 import '../auth/app_user.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_widgets.dart';
+import '../auth/portal_gate.dart';
 import '../theme/app_theme.dart';
+import '../widgets/brand_logo.dart';
 import 'login_screen.dart';
 
 enum RegType { individual, employer }
 
 class RegisterScreen extends StatefulWidget {
   final RegType initialType;
-  const RegisterScreen({super.key, this.initialType = RegType.individual});
+
+  /// True when opened from inside the site: go back to that page afterwards.
+  final bool returnToPrevious;
+
+  const RegisterScreen({
+    super.key,
+    this.initialType = RegType.individual,
+    this.returnToPrevious = false,
+  });
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -98,8 +108,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
     if (!mounted || !ok) return;
 
+    PortalGate.instance.enter();
     final messenger = ScaffoldMessenger.of(context);
-    Navigator.of(context).popUntil((route) => route.isFirst);
+    if (widget.returnToPrevious) {
+      Navigator.of(context).pop();
+    } else {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    }
     messenger.showSnackBar(
       const SnackBar(
           content: Text('Registration success. Welcome to MT Alchemy!')),
@@ -115,19 +130,19 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // ------------------------------------------------------------ field helpers
   InputDecoration _dec(String hint, {Widget? suffix}) {
     OutlineInputBorder border(Color c, [double w = 0]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(6),
-      borderSide: w == 0
-          ? BorderSide.none
-          : BorderSide(color: c, width: w),
-    );
+          borderRadius: BorderRadius.circular(6),
+          borderSide: w == 0
+              ? BorderSide.none
+              : BorderSide(color: c, width: w),
+        );
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(color: Color(0xFF9AA3B2), fontSize: 13),
+      hintStyle: const TextStyle(color: AppTheme.greyText, fontSize: 13),
       filled: true,
       fillColor: Colors.white,
       suffixIcon: suffix,
       contentPadding:
-      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: border(Colors.white),
       enabledBorder: border(Colors.white),
       focusedBorder: border(AppTheme.softYellow, 2),
@@ -156,12 +171,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _text(
-      String label,
-      TextEditingController controller, {
-        String? hint,
-        TextInputType? keyboard,
-        String? Function(String?)? validator,
-      }) {
+    String label,
+    TextEditingController controller, {
+    String? hint,
+    TextInputType? keyboard,
+    String? Function(String?)? validator,
+  }) {
     return _labeled(
       label,
       TextFormField(
@@ -174,11 +189,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _dropdown(
-      String label,
-      List<String> items,
-      String? value,
-      ValueChanged<String?> onChanged,
-      ) {
+    String label,
+    List<String> items,
+    String? value,
+    ValueChanged<String?> onChanged,
+  ) {
     return _labeled(
       label,
       DropdownButtonFormField<String>(
@@ -196,12 +211,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Widget _password2(
-      String label,
-      TextEditingController controller,
-      bool hidden,
-      VoidCallback toggle,
-      String? Function(String?) validator,
-      ) {
+    String label,
+    TextEditingController controller,
+    bool hidden,
+    VoidCallback toggle,
+    String? Function(String?) validator,
+  ) {
     return _labeled(
       label,
       TextFormField(
@@ -244,13 +259,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
   // ------------------------------------------------------------- left panel
   Widget _leftPanel() {
     Widget ring(double size, double alpha) => Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: alpha),
-      ),
-    );
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Colors.white.withValues(alpha: alpha),
+          ),
+        );
 
     const sidePad = 56.0;
 
@@ -259,7 +274,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       child: LayoutBuilder(
         builder: (context, constraints) {
           final contentWidth =
-          (constraints.maxWidth - sidePad * 2).clamp(280.0, 560.0);
+              (constraints.maxWidth - sidePad * 2).clamp(280.0, 560.0);
           return Stack(
             children: [
               // gold tab: same left edge as the headline
@@ -318,7 +333,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                     child: Image.asset(
                                       'assets/images/team_collaboration.png',
                                       fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => Container(
+                                      errorBuilder: (_, _, _) => Container(
                                         color: Colors.white24,
                                         child: const Icon(
                                           Icons.auto_awesome_rounded,
@@ -362,294 +377,288 @@ class _RegisterScreenState extends State<RegisterScreen> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 640),
               child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final twoCol = constraints.maxWidth > 480;
-                  return Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+            builder: (context, constraints) {
+              final twoCol = constraints.maxWidth > 480;
+              return Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // top bar: brand (left) + sign-in link (right)
+                    Row(
                       children: [
-                        // top bar: brand (left) + sign-in link (right)
-                        Row(
-                          children: [
-                            IconButton(
-                              visualDensity: VisualDensity.compact,
-                              onPressed: () => Navigator.of(context).maybePop(),
-                              icon: const Icon(Icons.arrow_back,
-                                  color: Colors.white),
-                              tooltip: 'Back',
-                            ),
-                            const Text(
-                              'MT',
-                              style: TextStyle(
-                                color: AppTheme.softYellow,
-                                fontSize: 24,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                            const Text(
-                              ' Alchemy',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(width: 24),
-                            Expanded(
-                              child: Align(
-                                alignment: Alignment.centerRight,
-                                child: FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      const Text('Already have an account? ',
-                                          style: TextStyle(
-                                              color: Colors.white, fontSize: 13)),
-                                      InkWell(
-                                        onTap: _goToLogin,
-                                        child: const Text(
-                                          'Sign in here!',
-                                          style: TextStyle(
-                                            color: AppTheme.softYellow,
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w800,
-                                            decoration: TextDecoration.underline,
-                                            decorationColor: AppTheme.softYellow,
-                                          ),
-                                        ),
+                        // On wide screens the back arrow sits in the page's
+                        // top-left corner instead (see build()).
+                        if (!split)
+                          IconButton(
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(Icons.arrow_back,
+                                color: Colors.white),
+                            tooltip: 'Back',
+                          ),
+                        const BrandLogo(size: 44, radius: 10),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Text('Already have an account? ',
+                                      style: TextStyle(
+                                          color: Colors.white, fontSize: 13)),
+                                  InkWell(
+                                    onTap: _goToLogin,
+                                    child: const Text(
+                                      'Sign in here!',
+                                      style: TextStyle(
+                                        color: AppTheme.softYellow,
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w800,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor: AppTheme.softYellow,
                                       ),
-                                    ],
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Create An Account',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
                           ),
-                        ),
-                        const SizedBox(height: 12),
-
-                        // Individual / Employer toggle
-                        SegmentedButton<RegType>(
-                          showSelectedIcon: false,
-                          segments: const [
-                            ButtonSegment(
-                              value: RegType.individual,
-                              icon: Icon(Icons.person_outline),
-                              label: Text('Individual'),
-                            ),
-                            ButtonSegment(
-                              value: RegType.employer,
-                              icon: Icon(Icons.business_outlined),
-                              label: Text('Employer'),
-                            ),
-                          ],
-                          selected: {_type},
-                          onSelectionChanged: (s) => setState(() {
-                            _type = s.first;
-                            _country = null;
-                            _industry = null;
-                            _employees = null;
-                            _agreeError = false;
-                            _formKey.currentState?.reset();
-                          }),
-                          style: SegmentedButton.styleFrom(
-                            backgroundColor: Colors.transparent,
-                            foregroundColor: Colors.white,
-                            selectedBackgroundColor: AppTheme.softYellow,
-                            selectedForegroundColor: AppTheme.deepBlue,
-                            side: const BorderSide(color: Colors.white38),
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-
-                        if (auth.error != null) ...[
-                          ErrorBanner(auth.error!),
-                          const SizedBox(height: 16),
-                        ],
-
-                        // ---- fields
-                        if (_isEmployer) ...[
-                          _pair(
-                            _text('Company Name', _orgName,
-                                hint: 'e.g. ABC Sdn Bhd'),
-                            _text(
-                              'Company Registration No.',
-                              _regNo,
-                              hint: 'e.g. 202001012345',
-                              validator: (v) {
-                                final r = Validators.required(
-                                    v, 'Registration number');
-                                if (r != null) return r;
-                                return v!.trim().length < 5
-                                    ? 'Enter a valid registration number'
-                                    : null;
-                              },
-                            ),
-                            twoCol,
-                          ),
-                          _gap(),
-                          _pair(
-                            _dropdown('Industry', _industries, _industry,
-                                    (v) => setState(() => _industry = v)),
-                            _dropdown('Number of Employees', _employeeRanges,
-                                _employees, (v) => setState(() => _employees = v)),
-                            twoCol,
-                          ),
-                          _gap(),
-                          _pair(
-                            _text('Contact Person', _contact,
-                                hint: 'Full name'),
-                            _text('Business Email', _email,
-                                hint: 'name@company.com',
-                                keyboard: TextInputType.emailAddress,
-                                validator: Validators.email),
-                            twoCol,
-                          ),
-                        ] else ...[
-                          _pair(
-                            _text('First Name', _first, hint: 'First name'),
-                            _text('Last Name', _last, hint: 'Last name'),
-                            twoCol,
-                          ),
-                          _gap(),
-                          _text('Email', _email,
-                              hint: 'name@email.com',
-                              keyboard: TextInputType.emailAddress,
-                              validator: Validators.email),
-                        ],
-                        _gap(),
-                        _pair(
-                          _text('Phone Number', _phone,
-                              hint: '+60 12 345 6789',
-                              keyboard: TextInputType.phone,
-                              validator: Validators.phone),
-                          _dropdown('Country', _countries, _country,
-                                  (v) => setState(() => _country = v)),
-                          twoCol,
-                        ),
-                        _gap(),
-                        _pair(
-                          _password2(
-                            'Create Password',
-                            _password,
-                            _hidePassword,
-                                () => setState(() => _hidePassword = !_hidePassword),
-                            Validators.password,
-                          ),
-                          _password2(
-                            'Confirm Password',
-                            _confirm,
-                            _hideConfirm,
-                                () => setState(() => _hideConfirm = !_hideConfirm),
-                                (v) => v != _password.text
-                                ? 'Passwords do not match'
-                                : null,
-                          ),
-                          twoCol,
-                        ),
-                        const SizedBox(height: 8),
-
-                        // ---- terms
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Checkbox(
-                              value: _agree,
-                              activeColor: AppTheme.softYellow,
-                              checkColor: AppTheme.deepBlue,
-                              side: const BorderSide(
-                                  color: Colors.white, width: 1.5),
-                              onChanged: (v) => setState(() {
-                                _agree = v ?? false;
-                                if (_agree) _agreeError = false;
-                              }),
-                            ),
-                            const Expanded(
-                              child: Padding(
-                                padding: EdgeInsets.only(top: 12),
-                                child: Text.rich(
-                                  TextSpan(
-                                    style: TextStyle(
-                                        color: Colors.white, fontSize: 13),
-                                    children: [
-                                      TextSpan(
-                                          text:
-                                          'Creating your account and you accepting '),
-                                      TextSpan(
-                                        text: 'Terms & Conditions.',
-                                        style: TextStyle(
-                                          color: AppTheme.softYellow,
-                                          fontWeight: FontWeight.w800,
-                                          decoration: TextDecoration.underline,
-                                          decorationColor: AppTheme.softYellow,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        if (_agreeError)
-                          const Padding(
-                            padding: EdgeInsets.only(left: 12, bottom: 4),
-                            child: Text(
-                              'Please accept the terms to continue',
-                              style: TextStyle(color: _softRed, fontSize: 12),
-                            ),
-                          ),
-                        const SizedBox(height: 6),
-
-                        // ---- submit
-                        SizedBox(
-                          width: twoCol ? 300 : double.infinity,
-                          child: ElevatedButton(
-                            onPressed: auth.busy ? null : _submit,
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppTheme.softYellow,
-                              foregroundColor: AppTheme.deepBlue,
-                              disabledBackgroundColor: Colors.white24,
-                              padding: const EdgeInsets.symmetric(vertical: 14),
-                              shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(6)),
-                            ),
-                            child: auth.busy
-                                ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppTheme.deepBlue),
-                            )
-                                : Text(
-                              _isEmployer
-                                  ? 'Register Organisation'
-                                  : 'Create Account',
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w800),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          '© 2026 MT Alchemy. All rights reserved.',
-                          style: TextStyle(color: Colors.white54, fontSize: 12),
                         ),
                       ],
                     ),
-                  );
-                },
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Create An Account',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Individual / Employer toggle
+                    SegmentedButton<RegType>(
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: RegType.individual,
+                          icon: Icon(Icons.person_outline),
+                          label: Text('Individual'),
+                        ),
+                        ButtonSegment(
+                          value: RegType.employer,
+                          icon: Icon(Icons.business_outlined),
+                          label: Text('Employer'),
+                        ),
+                      ],
+                      selected: {_type},
+                      onSelectionChanged: (s) => setState(() {
+                        _type = s.first;
+                        _country = null;
+                        _industry = null;
+                        _employees = null;
+                        _agreeError = false;
+                        _formKey.currentState?.reset();
+                      }),
+                      style: SegmentedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        foregroundColor: Colors.white,
+                        selectedBackgroundColor: AppTheme.softYellow,
+                        selectedForegroundColor: AppTheme.deepBlue,
+                        side: const BorderSide(color: Colors.white38),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Trainer and administrator accounts are created by '
+                      'MT Alchemy and cannot be registered here.',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                    const SizedBox(height: 12),
+
+                    if (auth.error != null) ...[
+                      ErrorBanner(auth.error!),
+                      const SizedBox(height: 16),
+                    ],
+
+                    // ---- fields
+                    if (_isEmployer) ...[
+                      _pair(
+                        _text('Company Name', _orgName,
+                            hint: 'e.g. ABC Sdn Bhd'),
+                        _text(
+                          'Company Registration No.',
+                          _regNo,
+                          hint: 'e.g. 202001012345',
+                          validator: (v) {
+                            final r = Validators.required(
+                                v, 'Registration number');
+                            if (r != null) return r;
+                            return v!.trim().length < 5
+                                ? 'Enter a valid registration number'
+                                : null;
+                          },
+                        ),
+                        twoCol,
+                      ),
+                      _gap(),
+                      _pair(
+                        _dropdown('Industry', _industries, _industry,
+                            (v) => setState(() => _industry = v)),
+                        _dropdown('Number of Employees', _employeeRanges,
+                            _employees, (v) => setState(() => _employees = v)),
+                        twoCol,
+                      ),
+                      _gap(),
+                      _pair(
+                        _text('Contact Person', _contact,
+                            hint: 'Full name'),
+                        _text('Business Email', _email,
+                            hint: 'name@company.com',
+                            keyboard: TextInputType.emailAddress,
+                            validator: Validators.email),
+                        twoCol,
+                      ),
+                    ] else ...[
+                      _pair(
+                        _text('First Name', _first, hint: 'First name'),
+                        _text('Last Name', _last, hint: 'Last name'),
+                        twoCol,
+                      ),
+                      _gap(),
+                      _text('Email', _email,
+                          hint: 'name@email.com',
+                          keyboard: TextInputType.emailAddress,
+                          validator: Validators.email),
+                    ],
+                    _gap(),
+                    _pair(
+                      _text('Phone Number', _phone,
+                          hint: '+60 12 345 6789',
+                          keyboard: TextInputType.phone,
+                          validator: Validators.phone),
+                      _dropdown('Country', _countries, _country,
+                          (v) => setState(() => _country = v)),
+                      twoCol,
+                    ),
+                    _gap(),
+                    _pair(
+                      _password2(
+                        'Create Password',
+                        _password,
+                        _hidePassword,
+                        () => setState(() => _hidePassword = !_hidePassword),
+                        Validators.password,
+                      ),
+                      _password2(
+                        'Confirm Password',
+                        _confirm,
+                        _hideConfirm,
+                        () => setState(() => _hideConfirm = !_hideConfirm),
+                        (v) => v != _password.text
+                            ? 'Passwords do not match'
+                            : null,
+                      ),
+                      twoCol,
+                    ),
+                    const SizedBox(height: 8),
+
+                    // ---- terms
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Checkbox(
+                          value: _agree,
+                          activeColor: AppTheme.softYellow,
+                          checkColor: AppTheme.deepBlue,
+                          side: const BorderSide(
+                              color: Colors.white, width: 1.5),
+                          onChanged: (v) => setState(() {
+                            _agree = v ?? false;
+                            if (_agree) _agreeError = false;
+                          }),
+                        ),
+                        const Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(top: 12),
+                            child: Text.rich(
+                              TextSpan(
+                                style: TextStyle(
+                                    color: Colors.white, fontSize: 13),
+                                children: [
+                                  TextSpan(
+                                      text:
+                                          'Creating your account and you accepting '),
+                                  TextSpan(
+                                    text: 'Terms & Conditions.',
+                                    style: TextStyle(
+                                      color: AppTheme.softYellow,
+                                      fontWeight: FontWeight.w800,
+                                      decoration: TextDecoration.underline,
+                                      decorationColor: AppTheme.softYellow,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_agreeError)
+                      const Padding(
+                        padding: EdgeInsets.only(left: 12, bottom: 4),
+                        child: Text(
+                          'Please accept the terms to continue',
+                          style: TextStyle(color: _softRed, fontSize: 12),
+                        ),
+                      ),
+                    const SizedBox(height: 6),
+
+                    // ---- submit
+                    SizedBox(
+                      width: twoCol ? 300 : double.infinity,
+                      child: ElevatedButton(
+                        onPressed: auth.busy ? null : _submit,
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppTheme.softYellow,
+                          foregroundColor: AppTheme.deepBlue,
+                          disabledBackgroundColor: Colors.white24,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(6)),
+                        ),
+                        child: auth.busy
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppTheme.deepBlue),
+                              )
+                            : Text(
+                                _isEmployer
+                                    ? 'Register Organisation'
+                                    : 'Create Account',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w800),
+                              ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      '© 2026 MT Alchemy. All rights reserved.',
+                      style: TextStyle(color: Colors.white54, fontSize: 12),
+                    ),
+                  ],
+                ),
+              );
+            },
               ),
             ),
           ),
@@ -668,10 +677,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
           builder: (context, constraints) {
             final split = constraints.maxWidth >= 900;
             if (!split) return _rightPanel(false);
-            return Row(
+            return Stack(
               children: [
-                Expanded(flex: 5, child: _leftPanel()),
-                Expanded(flex: 6, child: _rightPanel(true)),
+                Row(
+                  children: [
+                    Expanded(flex: 5, child: _leftPanel()),
+                    Expanded(flex: 6, child: _rightPanel(true)),
+                  ],
+                ),
+                // Back button in the very top-left corner of the page.
+                Positioned(
+                  top: 12,
+                  left: 12,
+                  child: Material(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      tooltip: 'Back',
+                    ),
+                  ),
+                ),
               ],
             );
           },

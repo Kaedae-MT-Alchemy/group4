@@ -2,8 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../notifications/notify_service.dart';
+
 import '../auth/auth_provider.dart';
 import '../theme/app_theme.dart';
+import '../widgets/main_app_bar.dart';
 
 class ContactScreen extends StatefulWidget {
   /// Optional pre-filled enquiry type (must be one of the dropdown options).
@@ -79,7 +82,7 @@ class _ContactScreenState extends State<ContactScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Contact Us')),
+      appBar: const MainAppBar(pageTitle: 'Contact'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(22),
         child: Center(
@@ -288,6 +291,11 @@ class _ContactScreenState extends State<ContactScreen> {
         'uid': uid,
         'createdAt': FieldValue.serverTimestamp(),
       });
+      await Notify.toAdmins(
+        'New enquiry',
+        '${_name.text.trim()} sent an enquiry (${_enquiryType ?? 'general'}).',
+        link: 'enquiries',
+      );
       if (!mounted) return;
       setState(() {
         _sending = false;

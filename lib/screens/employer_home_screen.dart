@@ -106,7 +106,7 @@ class _EmployerHomeScreenState extends State<EmployerHomeScreen> {
                         : (completed / assignments.length * 100).round();
                     final hours = assignments.fold<double>(
                       0,
-                      (sum, a) => sum + ((a['learningHours'] ?? 0) as num),
+                      (total, a) => total + ((a['learningHours'] ?? 0) as num),
                     );
 
                     return Column(
@@ -263,7 +263,7 @@ class _EmployerHomeScreenState extends State<EmployerHomeScreen> {
         spacing: 10,
         runSpacing: 10,
         children: [
-          action(Icons.person_add_alt_1_outlined, 'Add Employee', _openEmployees),
+          action(Icons.person_add_alt_1_outlined, 'Add Team Member', _openEmployees),
           action(Icons.assignment_ind_outlined, 'Assign Course', _openAssign),
           action(Icons.bar_chart_rounded, 'View Reports', _openReports),
           action(Icons.shopping_cart_outlined, 'Purchase Courses',
@@ -285,14 +285,14 @@ class _EmployerHomeScreenState extends State<EmployerHomeScreen> {
               icon: Icons.group_add_outlined,
               message:
                   'No employees yet. Add your first employee to start assigning courses.',
-              actionLabel: 'Add Employee',
+              actionLabel: 'Add Team Member',
               onAction: _openEmployees,
             )
           : SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
                 columns: const [
-                  DataColumn(label: Text('Employee')),
+                  DataColumn(label: Text('Team member')),
                   DataColumn(label: Text('Department')),
                   DataColumn(label: Text('Status')),
                 ],

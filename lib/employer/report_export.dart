@@ -5,6 +5,7 @@ import 'package:file_saver/file_saver.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../content/brand_assets.dart';
 import '../learning/course_models.dart';
 import 'employer_models.dart';
 
@@ -51,7 +52,7 @@ Future<Uint8List> buildReportPdf(
   String orgName,
   List<AssignmentRecord> rows,
 ) async {
-  const navy = PdfColor.fromInt(0xFF172A4D);
+  const navy = PdfColor.fromInt(0xFF1800AC);
   const grey = PdfColor.fromInt(0xFF667085);
 
   final total = rows.length;
@@ -63,15 +64,25 @@ Future<Uint8List> buildReportPdf(
       : (scored.fold<int>(0, (s, a) => s + a.score) / scored.length).round();
   final hours = rows.fold<double>(0, (s, a) => s + a.learningHours);
 
+  final logo = await loadPdfLogo();
   final doc = pw.Document(title: 'Learning report - $orgName', author: 'MT Alchemy');
   doc.addPage(
     pw.MultiPage(
       pageFormat: PdfPageFormat.a4.landscape,
       margin: const pw.EdgeInsets.all(32),
       build: (context) => [
-        pw.Text('MT ALCHEMY - Learning Report',
-            style: pw.TextStyle(
-                color: navy, fontSize: 20, fontWeight: pw.FontWeight.bold)),
+        pw.Row(
+          crossAxisAlignment: pw.CrossAxisAlignment.center,
+          children: [
+            if (logo != null) ...[
+              pw.Image(logo, width: 38, height: 38),
+              pw.SizedBox(width: 12),
+            ],
+            pw.Text('MT ALCHEMY - Learning Report',
+                style: pw.TextStyle(
+                    color: navy, fontSize: 20, fontWeight: pw.FontWeight.bold)),
+          ],
+        ),
         pw.SizedBox(height: 4),
         pw.Text('$orgName  |  Generated ${formatDate(DateTime.now())}',
             style: const pw.TextStyle(color: grey, fontSize: 11)),

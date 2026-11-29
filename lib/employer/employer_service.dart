@@ -72,6 +72,32 @@ class EmployerService {
     });
   }
 
+  /// Adds many employees at once (used by the CSV / Excel import).
+  /// Firestore allows 500 writes per batch, so it is split into chunks.
+  Future<void> addEmployeesBulk(
+    String orgId,
+    List<({String name, String email, String department, String jobRole})>
+        people,
+  ) async {
+    for (var i = 0; i < people.length; i += 400) {
+      final chunk = people.skip(i).take(400);
+      final batch = _db.batch();
+      for (final p in chunk) {
+        batch.set(_employees.doc(), {
+          'organizationId': orgId,
+          'name': p.name.trim(),
+          'email': p.email.trim().toLowerCase(),
+          'department': p.department.trim(),
+          'jobRole': p.jobRole.trim(),
+          'status': 'Invited',
+          'uid': '',
+          'createdAt': FieldValue.serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  }
+
   Future<void> updateEmployee(
     String id, {
     required String name,
@@ -111,6 +137,26 @@ class EmployerService {
       'courseId': course.id,
       'courseTitle': course.title,
       'pricePerSeat': course.price,
+      'seats': FieldValue.increment(seats),
+      'amountPaid': FieldValue.increment(amountPaid),
+      'purchasedAt': FieldValue.serverTimestamp(),
+    }, SetOptions(merge: true));
+  }
+
+  /// Admin confirmed a seat purchase: adds the seats to the organisation.
+  Future<void> grantLicense({
+    required String orgId,
+    required String courseId,
+    required String courseTitle,
+    required double pricePerSeat,
+    required int seats,
+    required double amountPaid,
+  }) {
+    return _licenses.doc('${orgId}_$courseId').set({
+      'organizationId': orgId,
+      'courseId': courseId,
+      'courseTitle': courseTitle,
+      'pricePerSeat': pricePerSeat,
       'seats': FieldValue.increment(seats),
       'amountPaid': FieldValue.increment(amountPaid),
       'purchasedAt': FieldValue.serverTimestamp(),
@@ -183,6 +229,28 @@ class EmployerService {
       list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       return list;
     });
+  }
+
+  /// A staff member's own messages (new learner enrolled, course approved...).
+  Stream<List<NotificationRecord>> notificationsForUid(String uid) {
+    return _notifications
+        .where('recipientUid', isEqualTo: uid)
+        .snapshots()
+        .map(_sorted);
+  }
+
+  /// Alerts for administrators (new payment, course to approve, new enquiry).
+  Stream<List<NotificationRecord>> adminNotifications() {
+    return _notifications
+        .where('forRole', isEqualTo: 'admin')
+        .snapshots()
+        .map(_sorted);
+  }
+
+  List<NotificationRecord> _sorted(QuerySnapshot<Map<String, dynamic>> s) {
+    final list = s.docs.map(NotificationRecord.fromDoc).toList();
+    list.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    return list;
   }
 
   Future<void> markRead(String notificationId) {

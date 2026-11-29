@@ -1,9 +1,12 @@
 import 'dart:math';
 
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
+import '../notifications/notify_service.dart';
 import 'course_models.dart';
 import 'seed_courses.dart';
 
@@ -31,6 +34,152 @@ class CourseService {
     });
   }
 
+  // ---- admin / trainer -------------------------------------------------
+  /// Every course, including drafts and archived (staff only).
+  Stream<List<Course>> allCourses() {
+    return _courses.snapshots().map((s) {
+      final list = s.docs.map(Course.fromDoc).toList();
+      list.sort((a, b) => a.title.compareTo(b.title));
+      return list;
+    });
+  }
+
+  // ---- staff ownership and approval -----------------------------------
+  /// Courses owned by one staff member (their "My Courses").
+  Stream<List<Course>> ownedCourses(String uid) {
+    return _courses.where('ownerUid', isEqualTo: uid).snapshots().map((s) {
+      final list = s.docs.map(Course.fromDoc).toList();
+      list.sort((a, b) => a.title.compareTo(b.title));
+      return list;
+    });
+  }
+
+  /// Courses waiting for an admin decision.
+  Stream<List<Course>> pendingCourses() {
+    return _courses.where('status', isEqualTo: 'pending').snapshots().map((s) {
+      final list = s.docs.map(Course.fromDoc).toList();
+      list.sort((a, b) => a.title.compareTo(b.title));
+      return list;
+    });
+  }
+
+  /// Learners enrolled in the courses of one staff member.
+  Stream<List<Enrolment>> enrolmentsForOwner(String uid) {
+    return _enrolments.where('ownerUid', isEqualTo: uid).snapshots().map((s) {
+      final list = s.docs.map(Enrolment.fromDoc).toList();
+      list.sort((a, b) => (b.enrolledAt ?? DateTime(2000))
+          .compareTo(a.enrolledAt ?? DateTime(2000)));
+      return list;
+    });
+  }
+
+  /// Owner sends a draft (or rejected / edited course) to the admin.
+  Future<void> submitForApproval(Course c) async {
+    await _courses.doc(c.id).update({'status': 'pending', 'rejectionReason': ''});
+    await Notify.toAdmins(
+      'Course submitted for approval',
+      '"${c.title}" by ${c.ownerName.isEmpty ? 'a staff member' : c.ownerName} is waiting for review.',
+      link: 'approvals',
+    );
+  }
+
+  Future<void> approveCourse(Course c) async {
+    await _courses.doc(c.id).update({'status': 'published', 'rejectionReason': ''});
+    await Notify.toUid(c.ownerUid, 'Course approved',
+        'Your course "${c.title}" is now published.', link: 'courses');
+  }
+
+  Future<void> rejectCourse(Course c, String reason) async {
+    await _courses
+        .doc(c.id)
+        .update({'status': 'rejected', 'rejectionReason': reason});
+    await Notify.toUid(c.ownerUid, 'Course needs changes',
+        'Your course "${c.title}" was not approved: $reason', link: 'courses');
+  }
+
+  DocumentReference<Map<String, dynamic>> _privateDoc(String id) =>
+      _courses.doc(id).collection('private').doc('content');
+
+  /// Saves the public record and the protected content separately.
+  Future<void> saveCourse(Course c) async {
+    final batch = _db.batch();
+    batch.set(_courses.doc(c.id), c.toPublicMap());
+    batch.set(_privateDoc(c.id), c.toPrivateMap());
+    await batch.commit();
+  }
+
+  /// The course WITH its lessons and quiz (staff only, or enrolled learners).
+  Future<Course?> getFullCourse(String id) async {
+    final pub = await _courses.doc(id).get();
+    if (!pub.exists) return null;
+    Map<String, dynamic>? priv;
+    try {
+      priv = (await _privateDoc(id).get()).data();
+    } catch (_) {
+      priv = null;
+    }
+    return Course.fromDoc(pub, privateData: priv);
+  }
+
+  /// Live course + protected content. If the viewer is not allowed to read
+  /// the protected part (not enrolled), they simply get the public part.
+  Stream<Course?> fullCourse(String id) {
+    late final StreamController<Course?> controller;
+    StreamSubscription<dynamic>? subPublic;
+    StreamSubscription<dynamic>? subPrivate;
+    DocumentSnapshot<Map<String, dynamic>>? pub;
+    Map<String, dynamic>? priv;
+
+    void emit() {
+      final p = pub;
+      if (p == null) return;
+      controller.add(p.exists ? Course.fromDoc(p, privateData: priv) : null);
+    }
+
+    controller = StreamController<Course?>(
+      onListen: () {
+        subPublic = _courses.doc(id).snapshots().listen((d) {
+          pub = d;
+          emit();
+        }, onError: controller.addError);
+        subPrivate = _privateDoc(id).snapshots().listen((d) {
+          priv = d.data();
+          emit();
+        }, onError: (Object _) {
+          priv = null;
+          emit();
+        });
+      },
+      onCancel: () {
+        subPublic?.cancel();
+        subPrivate?.cancel();
+      },
+    );
+    return controller.stream;
+  }
+
+  Future<void> setCourseStatus(String id, String status) =>
+      _courses.doc(id).update({'status': status});
+
+  Future<void> deleteCourse(String id) async {
+    final batch = _db.batch();
+    batch.delete(_privateDoc(id));
+    batch.delete(_courses.doc(id));
+    await batch.commit();
+  }
+
+  /// courseId -> number of enrolments (staff only).
+  Stream<Map<String, int>> enrolmentCounts() {
+    return _db.collection('enrolments').snapshots().map((s) {
+      final counts = <String, int>{};
+      for (final d in s.docs) {
+        final id = (d.data()['courseId'] ?? '') as String;
+        counts[id] = (counts[id] ?? 0) + 1;
+      }
+      return counts;
+    });
+  }
+
   Stream<Course?> course(String id) {
     return _courses
         .doc(id)
@@ -47,7 +196,8 @@ class CourseService {
   Future<void> loadSampleCourses() async {
     final batch = _db.batch();
     for (final c in sampleCourses()) {
-      batch.set(_courses.doc(c.id), c.toMap());
+      batch.set(_courses.doc(c.id), c.toPublicMap());
+      batch.set(_privateDoc(c.id), c.toPrivateMap());
     }
     await batch.commit();
   }
@@ -62,8 +212,14 @@ class CourseService {
         .map((d) => d.exists ? Enrolment.fromDoc(d) : null);
   }
 
-  Future<void> enrol(Course course, String uid, {double amountPaid = 0}) {
-    return _enrolments.doc(enrolmentId(uid, course.id)).set({
+  Future<void> enrol(
+    Course course,
+    String uid, {
+    double amountPaid = 0,
+    String learnerName = '',
+    String learnerEmail = '',
+  }) async {
+    await _enrolments.doc(enrolmentId(uid, course.id)).set({
       'uid': uid,
       'courseId': course.id,
       'courseTitle': course.title,
@@ -75,13 +231,72 @@ class CourseService {
       'learningHours': 0,
       'amountPaid': amountPaid,
       'paymentStatus': amountPaid > 0 ? 'paid' : 'free',
+      // Lets the course owner see who enrolled (staff cannot read users).
+      'learnerName': learnerName,
+      'learnerEmail': learnerEmail.toLowerCase(),
+      'ownerUid': course.ownerUid,
       'enrolledAt': FieldValue.serverTimestamp(),
     });
+    await _tellOwner(course.ownerUid, course.title, learnerName);
+  }
+
+  /// In-app notification for the staff member who owns the course.
+  Future<void> _tellOwner(String ownerUid, String courseTitle, String learner) {
+    return Notify.toUid(
+      ownerUid,
+      'New learner enrolled',
+      '${learner.isEmpty ? 'A learner' : learner} enrolled in "$courseTitle".',
+      link: 'learners',
+    );
+  }
+
+  Future<String> _ownerOf(String courseId) async {
+    try {
+      final d = await _courses.doc(courseId).get();
+      return (d.data()?['ownerUid'] ?? '') as String;
+    } catch (_) {
+      return '';
+    }
+  }
+
+  /// Admin confirmed a course payment: enrol the buyer (does nothing if
+  /// they are already enrolled, so progress is never reset).
+  Future<void> enrolPaid({
+    required String courseId,
+    required String courseTitle,
+    required String uid,
+    required double amountPaid,
+    String learnerName = '',
+    String learnerEmail = '',
+  }) async {
+    final ref = _enrolments.doc(enrolmentId(uid, courseId));
+    if ((await ref.get()).exists) return;
+    final ownerUid = await _ownerOf(courseId);
+    await ref.set({
+      'uid': uid,
+      'courseId': courseId,
+      'courseTitle': courseTitle,
+      'status': 'in_progress',
+      'progress': 0,
+      'completedLessons': <String>[],
+      'lastModule': 0,
+      'lastLesson': 0,
+      'learningHours': 0,
+      'amountPaid': amountPaid,
+      'paymentStatus': 'paid',
+      'learnerName': learnerName,
+      'learnerEmail': learnerEmail.toLowerCase(),
+      'ownerUid': ownerUid,
+      'enrolledAt': FieldValue.serverTimestamp(),
+    });
+    await _tellOwner(ownerUid, courseTitle, learnerName);
   }
 
   /// Opens an employer-assigned course: creates the learner's enrolment on
   /// first use (the employer already paid, so there is no checkout).
-  Future<void> enrolFromAssignment(Course course, String uid) async {
+  Future<void> enrolFromAssignment(
+      Course course, String uid, String assignmentId,
+      {String learnerName = '', String learnerEmail = ''}) async {
     final ref = _enrolments.doc(enrolmentId(uid, course.id));
     final existing = await ref.get();
     if (existing.exists) return;
@@ -97,8 +312,13 @@ class CourseService {
       'learningHours': 0,
       'amountPaid': 0,
       'paymentStatus': 'employer_paid',
+      'assignmentId': assignmentId,
+      'learnerName': learnerName,
+      'learnerEmail': learnerEmail.toLowerCase(),
+      'ownerUid': course.ownerUid,
       'enrolledAt': FieldValue.serverTimestamp(),
     });
+    await _tellOwner(course.ownerUid, course.title, learnerName);
   }
 
   /// Keeps the employer's assignment record in step with the learner's

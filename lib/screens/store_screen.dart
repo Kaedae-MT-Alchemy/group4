@@ -92,7 +92,7 @@ class _StoreScreenState extends State<StoreScreen> {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: const MainAppBar(),
+      appBar: const MainAppBar(pageTitle: 'Store'),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
         child: Center(

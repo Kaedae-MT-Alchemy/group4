@@ -3,12 +3,13 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import 'brand_assets.dart';
 import 'site_content.dart';
 
 /// One-page programme brochure (plain ASCII only).
 Future<Uint8List> buildBrochurePdf(Programme p) async {
-  const navy = PdfColor.fromInt(0xFF172A4D);
-  const purple = PdfColor.fromInt(0xFF7657A6);
+  const navy = PdfColor.fromInt(0xFF1800AC);
+  const purple = PdfColor.fromInt(0xFF5B3FD6);
   const grey = PdfColor.fromInt(0xFF667085);
 
   pw.Widget bullets(List<String> items) => pw.Column(
@@ -32,6 +33,7 @@ Future<Uint8List> buildBrochurePdf(Programme p) async {
                 letterSpacing: 1.2)),
       );
 
+  final logo = await loadPdfLogo();
   final doc = pw.Document(title: p.title, author: 'MT Alchemy');
   doc.addPage(
     pw.Page(
@@ -40,12 +42,15 @@ Future<Uint8List> buildBrochurePdf(Programme p) async {
       build: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('MT ALCHEMY',
-              style: pw.TextStyle(
-                  color: navy,
-                  fontSize: 13,
-                  fontWeight: pw.FontWeight.bold,
-                  letterSpacing: 3)),
+          if (logo != null)
+            pw.Image(logo, width: 48, height: 48)
+          else
+            pw.Text('MT ALCHEMY',
+                style: pw.TextStyle(
+                    color: navy,
+                    fontSize: 13,
+                    fontWeight: pw.FontWeight.bold,
+                    letterSpacing: 3)),
           pw.SizedBox(height: 26),
           pw.Text(p.type.toUpperCase(),
               style: const pw.TextStyle(color: grey, fontSize: 10)),

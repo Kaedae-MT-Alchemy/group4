@@ -88,7 +88,7 @@ class _AssignCourseScreenState extends State<AssignCourseScreen> {
       if (!mounted) return;
       setState(() => _selected.clear());
       _snack(
-          'Assigned to ${chosen.length} ${chosen.length == 1 ? 'employee' : 'employees'}. They have been notified.');
+          'Assigned to ${chosen.length} ${chosen.length == 1 ? 'team member' : 'team members'}. They have been notified.');
     } catch (e) {
       debugPrint('Assign failed: $e');
       if (mounted) _snack('Could not assign the course. Check the Firestore rules.');
@@ -234,7 +234,7 @@ class _AssignCourseScreenState extends State<AssignCourseScreen> {
               ? EmptyState(
                   icon: Icons.group_add_outlined,
                   message: 'Add employees first.',
-                  actionLabel: 'Add Employee',
+                  actionLabel: 'Add Team Member',
                   onAction: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const EmployeesScreen()),

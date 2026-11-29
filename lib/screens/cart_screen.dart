@@ -6,8 +6,8 @@ import '../store/cart_provider.dart';
 import '../store/store_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/main_app_bar.dart';
+import '../auth/guest_gate.dart';
 import 'checkout_screen.dart';
-import 'login_screen.dart';
 import 'store_screen.dart';
 
 /// Shopping cart (reads CartProvider, so the header badge stays in sync).
@@ -17,15 +17,7 @@ class CartScreen extends StatelessWidget {
   void _checkout(BuildContext context) {
     final auth = context.read<AuthProvider>();
     if (!auth.isLoggedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please sign in to check out. Your cart will be kept.'),
-        ),
-      );
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const LoginScreen()),
-      );
+      requireSignIn(context, action: 'check out');
       return;
     }
     Navigator.push(
@@ -41,7 +33,7 @@ class CartScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: const MainAppBar(),
+      appBar: const MainAppBar(pageTitle: 'Cart'),
       body: cart.isEmpty
           ? _empty(context)
           : SingleChildScrollView(

@@ -9,6 +9,7 @@ import '../employer/report_export.dart';
 import '../learning/course_models.dart';
 import '../theme/app_theme.dart';
 import '../widgets/main_app_bar.dart';
+import '../widgets/simple_bar_chart.dart';
 import '../widgets/stat_card.dart';
 
 /// Corporate Learning Reports (brief Page 17).
@@ -117,6 +118,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     else ...[
                       _overall(rows),
                       const SizedBox(height: 16),
+                      _statusChart(rows),
+                      const SizedBox(height: 16),
                       _departments(rows),
                       const SizedBox(height: 16),
                       _individuals(rows),
@@ -168,6 +171,26 @@ class _ReportsScreenState extends State<ReportsScreen> {
         color: AppTheme.deepBlue,
       ),
     ]);
+  }
+
+  /// Bar chart: how many assignments are not started, in progress, completed.
+  Widget _statusChart(List<AssignmentRecord> rows) {
+    final notStarted = rows.where((a) => a.status == 'pending').length;
+    final inProgress = rows.where((a) => a.status == 'in_progress').length;
+    final done = rows.where((a) => a.completed).length;
+    return DashCard(
+      title: 'Progress overview',
+      child: SimpleBarChart(
+        labels: const ['Not started', 'In progress', 'Completed'],
+        values: [
+          notStarted.toDouble(),
+          inProgress.toDouble(),
+          done.toDouble(),
+        ],
+        color: AppTheme.purple,
+        format: (v) => v.toStringAsFixed(0),
+      ),
+    );
   }
 
   Widget _departments(List<AssignmentRecord> rows) {
@@ -227,7 +250,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         scrollDirection: Axis.horizontal,
         child: DataTable(
           columns: const [
-            DataColumn(label: Text('Employee')),
+            DataColumn(label: Text('Team member')),
             DataColumn(label: Text('Department')),
             DataColumn(label: Text('Course')),
             DataColumn(label: Text('Deadline')),

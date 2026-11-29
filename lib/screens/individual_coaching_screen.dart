@@ -4,6 +4,9 @@ import '../content/site_content.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_sections.dart';
 import '../widgets/testimonials_section.dart';
+import 'courses_screen.dart';
+import 'eq_quiz_screen.dart';
+import '../widgets/photo_blocks.dart';
 
 /// Individual Coaching (brief Page 4).
 class IndividualCoachingScreen extends StatelessWidget {
@@ -20,6 +23,7 @@ class IndividualCoachingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      title: 'Individual Coaching',
       children: [
         PageHero(
           eyebrow: 'INDIVIDUAL COACHING',
@@ -29,8 +33,20 @@ class IndividualCoachingScreen extends StatelessWidget {
           actions: [
             heroButton('Book a Coaching Session', () => _book(context),
                 icon: Icons.event_available_outlined),
+            heroOutlineButton(
+                'Browse courses',
+                () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const CoursesScreen()))),
+            heroOutlineButton(
+                'Take the EQ check-in',
+                () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const EqQuizScreen()))),
           ],
         ),
+        const PhotoRow(photos: [
+          PhotoSpec('photo_colleagues_review.jpg',
+              'Colleagues talking through ideas together over a tablet'),
+        ]),
         const SectionHeading(eyebrow: 'Who it is for', title: 'Is coaching right for you?'),
         const Text(
           'Individual coaching is for anyone who wants focused, confidential support to move forward, whether you are starting out, changing direction or growing in your role.',

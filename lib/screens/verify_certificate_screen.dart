@@ -6,7 +6,7 @@ import '../theme/app_theme.dart';
 import 'home_screen.dart';
 
 /// Public page opened by scanning a certificate's QR code
-/// (…/?verify=<certificate id>). No login needed.
+/// (`…/?verify=<certificate id>`). No login needed.
 class VerifyCertificateScreen extends StatelessWidget {
   final String certificateId;
   const VerifyCertificateScreen({super.key, required this.certificateId});

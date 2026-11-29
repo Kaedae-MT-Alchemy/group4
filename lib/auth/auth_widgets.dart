@@ -1,25 +1,26 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import '../widgets/brand_logo.dart';
 
 const _borderColor = Color(0xFFE4E0E9);
 
 /// Shared text-field style for the auth screens (matches the app theme).
 InputDecoration authInput(
-    String label, {
-      IconData? icon,
-      Widget? suffix,
-      String? hint,
-    }) {
+  String label, {
+  IconData? icon,
+  Widget? suffix,
+  String? hint,
+}) {
   OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: c, width: w),
-  );
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: c, width: w),
+      );
   return InputDecoration(
     labelText: label,
     hintText: hint,
     prefixIcon:
-    icon == null ? null : Icon(icon, color: AppTheme.purple, size: 20),
+        icon == null ? null : Icon(icon, color: AppTheme.purple, size: 20),
     suffixIcon: suffix,
     filled: true,
     fillColor: AppTheme.background,
@@ -68,16 +69,7 @@ class AuthHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Container(
-          width: 48,
-          height: 48,
-          decoration: const BoxDecoration(
-            color: AppTheme.deepBlue,
-            shape: BoxShape.circle,
-          ),
-          child: const Icon(Icons.auto_awesome_rounded,
-              color: AppTheme.softYellow, size: 24),
-        ),
+        const BrandLogo(size: 64, radius: 16),
         const SizedBox(height: 10),
         Text(
           title,
@@ -145,16 +137,17 @@ class AuthSubmitButton extends StatelessWidget {
       style: ElevatedButton.styleFrom(
         backgroundColor: AppTheme.deepBlue,
         foregroundColor: Colors.white,
+        minimumSize: const Size.fromHeight(52), // full width inside the card
         padding: const EdgeInsets.symmetric(vertical: 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: busy
           ? const SizedBox(
-        width: 20,
-        height: 20,
-        child: CircularProgressIndicator(
-            strokeWidth: 2, color: AppTheme.softYellow),
-      )
+              width: 20,
+              height: 20,
+              child: CircularProgressIndicator(
+                  strokeWidth: 2, color: AppTheme.softYellow),
+            )
           : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://kaedae-mt-alchemy.github.io/group4/sitemap.xml

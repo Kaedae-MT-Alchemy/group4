@@ -35,6 +35,13 @@ class Lesson {
         'url': url,
         'minutes': minutes,
       };
+
+  /// Safe to show publicly: no lesson text or links.
+  Map<String, dynamic> toPublicMap() => {
+        'title': title,
+        'type': type,
+        'minutes': minutes,
+      };
 }
 
 class CourseModule {
@@ -53,6 +60,11 @@ class CourseModule {
   Map<String, dynamic> toMap() => {
         'title': title,
         'lessons': lessons.map((l) => l.toMap()).toList(),
+      };
+
+  Map<String, dynamic> toPublicMap() => {
+        'title': title,
+        'lessons': lessons.map((l) => l.toPublicMap()).toList(),
       };
 }
 
@@ -224,7 +236,10 @@ class Course {
   final String level;
   final double durationHours;
   final double price;
-  final String status; // draft | published | archived
+  final String status; // draft | pending | published | rejected | archived
+  final String ownerUid; // MT Alchemy staff member who owns the course
+  final String ownerName;
+  final String rejectionReason; // shown to the owner when an admin rejects
   final bool featured;
   final String image; // asset path
   final String accent; // purple | blue | yellow | green
@@ -234,6 +249,7 @@ class Course {
   final List<String> requirements;
   final List<CourseModule> modules;
   final Assessment? assessment;
+  final int storedQuestionCount; // from the public record
 
   const Course({
     required this.id,
@@ -246,6 +262,9 @@ class Course {
     this.durationHours = 0,
     this.price = 0,
     this.status = 'published',
+    this.ownerUid = '',
+    this.ownerName = '',
+    this.rejectionReason = '',
     this.featured = false,
     this.image = 'assets/images/leadership_discussion.png',
     this.accent = 'purple',
@@ -255,11 +274,14 @@ class Course {
     this.requirements = const [],
     this.modules = const [],
     this.assessment,
+    this.storedQuestionCount = 0,
   });
+
+  int get questionCount => assessment?.questions.length ?? storedQuestionCount;
 
   int get moduleCount => modules.length;
   int get lessonCount =>
-      modules.fold<int>(0, (sum, m) => sum + m.lessons.length);
+      modules.fold<int>(0, (total, m) => total + m.lessons.length);
 
   /// Total minutes of the lessons whose keys are in [keys].
   int minutesFor(Iterable<String> keys) {
@@ -291,8 +313,15 @@ class Course {
 
   bool get darkText => accent == 'yellow';
 
-  factory Course.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
+  /// [privateData] is the protected content (lesson text, quiz answers).
+  /// Without it the course has titles only.
+  factory Course.fromDoc(
+    DocumentSnapshot<Map<String, dynamic>> doc, {
+    Map<String, dynamic>? privateData,
+  }) {
     final d = doc.data() ?? <String, dynamic>{};
+    final modulesRaw = privateData?['modules'] ?? d['modules'] ?? const [];
+    final assessmentRaw = privateData?['assessment'] ?? d['assessment'];
     return Course(
       id: doc.id,
       title: (d['title'] ?? '') as String,
@@ -304,6 +333,9 @@ class Course {
       durationHours: ((d['durationHours'] ?? 0) as num).toDouble(),
       price: ((d['price'] ?? 0) as num).toDouble(),
       status: (d['status'] ?? 'draft') as String,
+      ownerUid: (d['ownerUid'] ?? '') as String,
+      ownerName: (d['ownerName'] ?? '') as String,
+      rejectionReason: (d['rejectionReason'] ?? '') as String,
       featured: (d['featured'] ?? false) as bool,
       image: (d['image'] ?? 'assets/images/leadership_discussion.png') as String,
       accent: (d['accent'] ?? 'purple') as String,
@@ -311,12 +343,13 @@ class Course {
       audience: (d['audience'] ?? '') as String,
       objectives: List<String>.from(d['objectives'] ?? const []),
       requirements: List<String>.from(d['requirements'] ?? const []),
-      modules: ((d['modules'] ?? const []) as List)
+      modules: (modulesRaw as List)
           .map((m) => CourseModule.fromMap(Map<String, dynamic>.from(m as Map)))
           .toList(),
-      assessment: d['assessment'] == null
+      assessment: assessmentRaw == null
           ? null
-          : Assessment.fromMap(Map<String, dynamic>.from(d['assessment'] as Map)),
+          : Assessment.fromMap(Map<String, dynamic>.from(assessmentRaw as Map)),
+      storedQuestionCount: ((d['questionCount'] ?? 0) as num).toInt(),
     );
   }
 
@@ -330,6 +363,9 @@ class Course {
         'durationHours': durationHours,
         'price': price,
         'status': status,
+        'ownerUid': ownerUid,
+        'ownerName': ownerName,
+        'rejectionReason': rejectionReason,
         'featured': featured,
         'image': image,
         'accent': accent,
@@ -340,9 +376,75 @@ class Course {
         'modules': modules.map((m) => m.toMap()).toList(),
         if (assessment != null) 'assessment': assessment!.toMap(),
       };
+
+  Course copyWith({
+    String? status,
+    String? ownerUid,
+    String? ownerName,
+    String? rejectionReason,
+    List<CourseModule>? modules,
+  }) =>
+      Course(
+        id: id,
+        title: title,
+        category: category,
+        description: description,
+        about: about,
+        instructor: instructor,
+        level: level,
+        durationHours: durationHours,
+        price: price,
+        status: status ?? this.status,
+        ownerUid: ownerUid ?? this.ownerUid,
+        ownerName: ownerName ?? this.ownerName,
+        rejectionReason: rejectionReason ?? this.rejectionReason,
+        featured: featured,
+        image: image,
+        accent: accent,
+        certificate: certificate,
+        audience: audience,
+        objectives: objectives,
+        requirements: requirements,
+        modules: modules ?? this.modules,
+        assessment: assessment,
+        storedQuestionCount: storedQuestionCount,
+      );
+
+  /// What anyone may read: details, module and lesson TITLES, price...
+  Map<String, dynamic> toPublicMap() => {
+        'title': title,
+        'category': category,
+        'description': description,
+        'about': about,
+        'instructor': instructor,
+        'level': level,
+        'durationHours': durationHours,
+        'price': price,
+        'status': status,
+        'ownerUid': ownerUid,
+        'ownerName': ownerName,
+        'rejectionReason': rejectionReason,
+        'featured': featured,
+        'image': image,
+        'accent': accent,
+        'certificate': certificate,
+        'audience': audience,
+        'objectives': objectives,
+        'requirements': requirements,
+        'modules': modules.map((m) => m.toPublicMap()).toList(),
+        'questionCount': questionCount,
+        'passingScore': assessment?.passingScore ?? 60,
+      };
+
+  /// What only enrolled learners and staff may read: lesson text, links
+  /// and the quiz with its correct answers.
+  Map<String, dynamic> toPrivateMap() => {
+        'modules': modules.map((m) => m.toMap()).toList(),
+        if (assessment != null) 'assessment': assessment!.toMap(),
+      };
 }
 
-/// A learner's enrolment in one course (doc id = "<uid>_<courseId>").
+/// A learner's enrolment in one course (doc id = `<uid>_<courseId>`).
 class Enrolment {
   final String id;
   final String uid;
@@ -358,6 +460,10 @@ class Enrolment {
   final int bestScore;
   final int attempts;
   final String certificateId;
+  final String learnerName;
+  final String learnerEmail;
+  final String ownerUid; // owner of the course (for the staff "My learners")
+  final DateTime? enrolledAt;
 
   const Enrolment({
     required this.id,
@@ -374,6 +480,10 @@ class Enrolment {
     this.bestScore = 0,
     this.attempts = 0,
     this.certificateId = '',
+    this.learnerName = '',
+    this.learnerEmail = '',
+    this.ownerUid = '',
+    this.enrolledAt,
   });
 
   factory Enrolment.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -393,6 +503,43 @@ class Enrolment {
       bestScore: ((d['bestScore'] ?? 0) as num).toInt(),
       attempts: ((d['attempts'] ?? 0) as num).toInt(),
       certificateId: (d['certificateId'] ?? '') as String,
+      learnerName: (d['learnerName'] ?? '') as String,
+      learnerEmail: (d['learnerEmail'] ?? '') as String,
+      ownerUid: (d['ownerUid'] ?? '') as String,
+      enrolledAt: (d['enrolledAt'] as Timestamp?)?.toDate(),
     );
+  }
+}
+
+/// Words and colours for a course status (used by staff and admin screens).
+String courseStatusLabel(String s) {
+  switch (s) {
+    case 'draft':
+      return 'Draft';
+    case 'pending':
+      return 'Waiting for approval';
+    case 'published':
+      return 'Published';
+    case 'rejected':
+      return 'Rejected';
+    case 'archived':
+      return 'Archived';
+    default:
+      return s;
+  }
+}
+
+Color courseStatusColor(String s) {
+  switch (s) {
+    case 'published':
+      return const Color(0xFF4C7A6B);
+    case 'pending':
+      return const Color(0xFFB54708);
+    case 'rejected':
+      return const Color(0xFFB42318);
+    case 'archived':
+      return AppTheme.greyText;
+    default:
+      return AppTheme.purple;
   }
 }

@@ -6,7 +6,9 @@ import '../employer/employer_models.dart';
 import '../employer/employer_service.dart';
 import '../learning/course_models.dart';
 import '../learning/course_service.dart';
-import '../learning/payment_dialog.dart';
+import '../payments/card_payment_sheet.dart';
+import '../payments/payment_models.dart';
+import '../payments/payment_service.dart';
 import '../store/store_ui.dart';
 import '../theme/app_theme.dart';
 import '../widgets/main_app_bar.dart';
@@ -26,6 +28,7 @@ class _PurchaseCoursesScreenState extends State<PurchaseCoursesScreen> {
   late final Stream<List<Course>> _courses;
   late final Stream<List<LicenseRecord>> _licenses;
   late final Stream<List<AssignmentRecord>> _assignments;
+  late final Stream<List<PaymentRecord>> _payments;
   final Map<String, int> _seats = {}; // courseId -> chosen seats
   String? _busyCourse;
 
@@ -36,6 +39,7 @@ class _PurchaseCoursesScreenState extends State<PurchaseCoursesScreen> {
     _courses = CourseService.instance.publishedCourses();
     _licenses = EmployerService.instance.licenses(_orgId);
     _assignments = EmployerService.instance.assignments(_orgId);
+    _payments = PaymentService.instance.mine(_orgId);
   }
 
   void _snack(String text) =>
@@ -44,36 +48,49 @@ class _PurchaseCoursesScreenState extends State<PurchaseCoursesScreen> {
   Future<void> _buy(Course course) async {
     final seats = _seats[course.id] ?? 5;
     final amount = course.price * seats;
-    var paid = 0.0;
-
     if (amount > 0) {
-      final result = await showSimulatedPayment(
+      final card = await showCardPayment(
         context,
         title: '${course.title} × $seats seats',
         amount: amount,
       );
-      if (!mounted) return;
-      switch (result) {
-        case PaymentResult.failed:
-          _snack('Payment failed. You have not been charged.');
-          return;
-        case PaymentResult.pending:
-          _snack('Payment pending. Seats are added once it is confirmed.');
-          return;
-        case PaymentResult.cancelled:
-          return;
-        case PaymentResult.successful:
-          paid = amount;
+      if (!mounted || card == null) return;
+
+      setState(() => _busyCourse = course.id);
+      try {
+        final user = context.read<AuthProvider>().user;
+        await PaymentService.instance.submit(
+          uid: _orgId,
+          userName: '${user?.extra['organizationName'] ?? user?.name ?? ''}',
+          userEmail: user?.email ?? '',
+          kind: 'license',
+          refId: course.id,
+          title: '${course.title} × $seats seats',
+          amount: amount,
+          card: card,
+          payload: {
+            'courseTitle': course.title,
+            'seats': seats,
+            'pricePerSeat': course.price,
+          },
+        );
+        _snack('Payment submitted. Seats are added once our team confirms it.');
+      } catch (e) {
+        debugPrint('Payment submit failed: $e');
+        _snack('Could not submit your payment. Please try again.');
       }
+      if (mounted) setState(() => _busyCourse = null);
+      return;
     }
 
+    // Free course: add the seats straight away.
     setState(() => _busyCourse = course.id);
     try {
       await EmployerService.instance.purchaseLicense(
         orgId: _orgId,
         course: course,
         seats: seats,
-        amountPaid: paid,
+        amountPaid: 0,
       );
       _snack('$seats seats added for ${course.title}. You can now assign them.');
     } catch (e) {
@@ -106,6 +123,7 @@ class _PurchaseCoursesScreenState extends State<PurchaseCoursesScreen> {
                     'Buy seats for your team, then assign them to employees.',
                     style: TextStyle(color: AppTheme.greyText)),
                 const SizedBox(height: 20),
+                _pendingPayments(),
                 _myLicenses(),
                 const SizedBox(height: 20),
                 DashCard(
@@ -134,6 +152,39 @@ class _PurchaseCoursesScreenState extends State<PurchaseCoursesScreen> {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _pendingPayments() {
+    return StreamBuilder<List<PaymentRecord>>(
+      stream: _payments,
+      builder: (context, snap) {
+        final pending = (snap.data ?? const <PaymentRecord>[])
+            .where((p) => p.kind == 'license' && p.status == 'pending')
+            .toList();
+        if (pending.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 20),
+          child: DashCard(
+            title: 'Payments awaiting review',
+            child: Column(
+              children: [
+                for (final p in pending)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    dense: true,
+                    leading: const Icon(Icons.hourglass_top_rounded,
+                        color: AppTheme.purple),
+                    title: Text(p.title),
+                    subtitle: Text(
+                        '${money(p.amount)} · submitted ${formatDate(p.createdAt)}'),
+                    trailing: const StatusChip('pending'),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 

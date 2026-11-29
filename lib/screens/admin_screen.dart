@@ -1,372 +1,318 @@
 import 'package:flutter/material.dart';
-import '../theme/app_theme.dart';
-import '../widgets/app_button.dart';
+import 'package:provider/provider.dart';
 
-/// Admin Portal prototype (separate from the public website).
+import '../admin/admin_approvals_tab.dart';
+import '../admin/admin_content_tab.dart';
+import '../admin/admin_certificates_tab.dart';
+import '../admin/admin_courses_tab.dart';
+import '../admin/admin_dashboard_tab.dart';
+import '../admin/admin_payments_tab.dart';
+import '../admin/admin_products_tab.dart';
+import '../admin/admin_reports_tab.dart';
+import '../admin/admin_settings_tab.dart';
+import '../admin/admin_users_tab.dart';
+import '../auth/app_user.dart';
+import '../auth/auth_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/brand_logo.dart';
+import '../widgets/main_app_bar.dart';
+import 'admin_enquiries_screen.dart';
+import 'admin_orders_screen.dart';
+
+/// Admin / Trainer portal (brief 4.30). Admins see every section; trainers
+/// see the dashboard and course management.
 ///
-/// Shows the admin navigation from the brief, a dashboard overview,
-/// course management (Draft -> Published -> Archived) with an "Add course"
-/// Form, and order management (Pending -> Paid -> Processing -> Shipped ->
-/// Delivered). All data is local demo data; there is no backend.
+/// Layout: a dark side menu on wide screens, and a scrolling tab strip on
+/// phones and tablets.
 class AdminScreen extends StatefulWidget {
-  const AdminScreen({super.key});
+  /// Title of the section to open first, e.g. "Payments" or "Approvals".
+  final String? initialSection;
+  const AdminScreen({super.key, this.initialSection});
 
   @override
   State<AdminScreen> createState() => _AdminScreenState();
 }
 
+class _Section {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool adminOnly;
+  final Widget Function()? build; // null = opens a full page instead
+  final Widget Function()? page;
+
+  const _Section(this.title, this.subtitle, this.icon,
+      {this.adminOnly = false, this.build, this.page});
+}
+
 class _AdminScreenState extends State<AdminScreen> {
-  static const List<(String, IconData)> _menu = [
-    ('Dashboard', Icons.dashboard_outlined),
-    ('Users', Icons.people_outline),
-    ('Organizations', Icons.business_outlined),
-    ('Courses', Icons.school_outlined),
-    ('Modules', Icons.view_module_outlined),
-    ('Assessments', Icons.quiz_outlined),
-    ('Certificates', Icons.workspace_premium_outlined),
-    ('Products', Icons.inventory_2_outlined),
-    ('Orders', Icons.receipt_long_outlined),
-    ('Payments', Icons.payments_outlined),
-    ('Inventory', Icons.warehouse_outlined),
-    ('Content', Icons.article_outlined),
-    ('Testimonials', Icons.format_quote_outlined),
-    ('Impact Stories', Icons.auto_stories_outlined),
-    ('Reports', Icons.bar_chart_outlined),
-    ('Settings', Icons.settings_outlined),
-  ];
-
-  static const List<String> _courseStatuses = ['Draft', 'Published', 'Archived'];
-  static const List<String> _orderStatuses = [
-    'Pending',
-    'Paid',
-    'Processing',
-    'Shipped',
-    'Delivered',
-  ];
-
-  int _selected = 0;
-
-  final List<Map<String, String>> _courses = [
-    {'title': 'Emotional Intelligence Fundamentals', 'status': 'Published'},
-    {'title': 'Leadership Development', 'status': 'Published'},
-    {'title': 'Team Engagement', 'status': 'Draft'},
-    {'title': 'Workplace Well-being', 'status': 'Archived'},
-  ];
-
-  final List<Map<String, String>> _orders = [
-    {'no': '#MA1001', 'customer': 'Aisha R.', 'amount': 'RM120', 'status': 'Paid'},
-    {'no': '#MA1002', 'customer': 'ABC Sdn Bhd', 'amount': 'RM85', 'status': 'Shipped'},
-    {'no': '#MA1003', 'customer': 'Daniel T.', 'amount': 'RM49', 'status': 'Pending'},
-  ];
-
-  final _courseFormKey = GlobalKey<FormState>();
-  final _courseTitle = TextEditingController();
+  int _index = 0;
 
   @override
-  void dispose() {
-    _courseTitle.dispose();
-    super.dispose();
+  void initState() {
+    super.initState();
+    final want = widget.initialSection;
+    if (want != null) {
+      final i = _all.indexWhere((s) => s.title == want);
+      if (i >= 0) _index = i;
+    }
+  }
+
+  late final List<_Section> _all = [
+    _Section('Dashboard', 'Users, sales and what needs your attention.',
+        Icons.dashboard_outlined,
+        build: () => const AdminDashboardTab()),
+    _Section('Courses', 'Create, edit, publish and archive courses.',
+        Icons.school_outlined,
+        build: () => const AdminCoursesTab()),
+    _Section('Approvals', 'Review courses submitted by trainers.',
+        Icons.fact_check_outlined,
+        adminOnly: true, build: () => const AdminApprovalsTab()),
+    _Section('Products & Inventory', 'Add products, set prices and manage stock.',
+        Icons.inventory_2_outlined,
+        adminOnly: true, build: () => const AdminProductsTab()),
+    _Section('Users & Organisations', 'See accounts and change roles.',
+        Icons.people_alt_outlined,
+        adminOnly: true, build: () => const AdminUsersTab()),
+    _Section('Payments', 'Confirm or reject card payments.',
+        Icons.payments_outlined,
+        adminOnly: true, build: () => const AdminPaymentsTab()),
+    _Section('Orders', 'Move orders from pending to delivered.',
+        Icons.receipt_long_outlined,
+        adminOnly: true, page: () => const AdminOrdersScreen()),
+    _Section('Enquiries', 'Follow up messages from visitors and companies.',
+        Icons.mark_email_unread_outlined,
+        page: () => const AdminEnquiriesScreen()),
+    _Section('Content', 'Articles, impact stories and testimonials.',
+        Icons.article_outlined,
+        adminOnly: true, build: () => const AdminContentTab()),
+    _Section('Certificates', 'Certificates learners have earned.',
+        Icons.workspace_premium_outlined,
+        adminOnly: true, build: () => const AdminCertificatesTab()),
+    _Section('Reports', 'Download enrolment, order and certificate reports.',
+        Icons.bar_chart_rounded,
+        adminOnly: true, build: () => const AdminReportsTab()),
+    _Section('Settings', 'Shipping fee and other store values.',
+        Icons.settings_outlined,
+        adminOnly: true, build: () => const AdminSettingsTab()),
+  ];
+
+  void _select(List<_Section> sections, int i) {
+    final s = sections[i];
+    if (s.page != null) {
+      Navigator.push(context, MaterialPageRoute(builder: (_) => s.page!()));
+    } else {
+      setState(() => _index = i);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final auth = context.watch<AuthProvider>();
+    final isAdmin = auth.role == UserRole.admin;
+    final sections = _all.where((s) => isAdmin || !s.adminOnly).toList();
+    if (_index >= sections.length) _index = 0;
+    final current = sections[_index];
 
     return Scaffold(
       backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: Text('Admin Portal  •  ${_menu[_selected].$1}'),
-        backgroundColor: AppTheme.deepBlue,
-        foregroundColor: Colors.white,
-      ),
-      drawer: wide ? null : Drawer(child: _sideMenu(closeOnTap: true)),
-      body: Row(
-        children: [
-          if (wide) SizedBox(width: 240, child: _sideMenu()),
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(22),
-              child: _content(),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+      appBar: const MainAppBar(),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final wide = constraints.maxWidth >= 900;
 
-  Widget _sideMenu({bool closeOnTap = false}) {
-    return Container(
-      color: Colors.white,
-      child: ListView(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
-          for (var i = 0; i < _menu.length; i++)
-            ListTile(
-              dense: true,
-              selected: _selected == i,
-              selectedTileColor: AppTheme.softYellow.withValues(alpha: 0.35),
-              selectedColor: AppTheme.deepBlue,
-              leading: Icon(_menu[i].$2),
-              title: Text(_menu[i].$1),
-              onTap: () {
-                setState(() => _selected = i);
-                if (closeOnTap) Navigator.pop(context);
-              },
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _content() {
-    switch (_menu[_selected].$1) {
-      case 'Dashboard':
-        return _dashboard();
-      case 'Courses':
-        return _courseManagement();
-      case 'Orders':
-        return _orderManagement();
-      default:
-        return _comingSoon(_menu[_selected].$1);
-    }
-  }
-
-  // ---------------------------------------------------------------- Dashboard
-
-  Widget _dashboard() {
-    final stats = <(String, String, IconData)>[
-      ('Users', '1,248', Icons.people_outline),
-      ('Organizations', '36', Icons.business_outlined),
-      ('Published courses',
-          '${_courses.where((c) => c['status'] == 'Published').length}',
-          Icons.school_outlined),
-      ('Open orders',
-          '${_orders.where((o) => o['status'] != 'Delivered').length}',
-          Icons.receipt_long_outlined),
-    ];
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Overview',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.deepBlue,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text('Sample figures for the prototype.'),
-        const SizedBox(height: 18),
-        Wrap(
-          spacing: 14,
-          runSpacing: 14,
-          children: stats
-              .map((s) => Container(
-                    width: 220,
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE4E0E9)),
+          final content = SingleChildScrollView(
+            padding: EdgeInsets.all(wide ? 32 : 16),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 1000),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      current.title,
+                      style: const TextStyle(
+                        color: AppTheme.deepBlue,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Icon(s.$3, color: AppTheme.purple),
-                        const SizedBox(height: 12),
-                        Text(
-                          s.$2,
-                          style: const TextStyle(
-                            fontSize: 28,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.deepBlue,
-                          ),
-                        ),
-                        Text(s.$1),
-                      ],
-                    ),
-                  ))
-              .toList(),
-        ),
-      ],
-    );
-  }
-
-  // ------------------------------------------------------- Course management
-
-  Widget _courseManagement() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Course management',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.deepBlue,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text('Status flow: Draft → Published → Archived'),
-        const SizedBox(height: 18),
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0xFFE4E0E9)),
-          ),
-          child: Form(
-            key: _courseFormKey,
-            child: Wrap(
-              spacing: 14,
-              runSpacing: 14,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 360,
-                  child: TextFormField(
-                    controller: _courseTitle,
-                    decoration: const InputDecoration(labelText: 'New course title'),
-                    validator: (v) => (v == null || v.trim().isEmpty)
-                        ? 'Please enter a course title'
-                        : null,
-                  ),
+                    const SizedBox(height: 4),
+                    Text(current.subtitle,
+                        style: const TextStyle(
+                            color: AppTheme.greyText, height: 1.4)),
+                    const SizedBox(height: 22),
+                    if (current.build != null) current.build!(),
+                    const SizedBox(height: 40),
+                  ],
                 ),
-                AppButton(
-                  label: 'Add course',
-                  icon: Icons.add,
-                  onPressed: _addCourse,
+              ),
+            ),
+          );
+
+          if (!wide) {
+            return Column(
+              children: [
+                _topNav(sections),
+                Expanded(child: content),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              _sideNav(sections, isAdmin, auth),
+              Expanded(child: content),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ side menu
+  Widget _sideNav(List<_Section> sections, bool isAdmin, AuthProvider auth) {
+    return Container(
+      width: 252,
+      color: AppTheme.deepBlue,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 22, 18, 16),
+            child: Row(
+              children: [
+                const BrandLogo(size: 40, radius: 10),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isAdmin ? 'Admin Portal' : 'Trainer Portal',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        auth.user?.name ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                            color: Colors.white60, fontSize: 12),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
-        ),
-        const SizedBox(height: 16),
-        ..._courses.map(_courseRow),
-      ],
-    );
-  }
-
-  Widget _courseRow(Map<String, String> course) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE4E0E9)),
-      ),
-      child: Row(
-        children: [
+          const Divider(color: Colors.white24, height: 1),
+          const SizedBox(height: 10),
           Expanded(
-            child: Text(
-              course['title']!,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: AppTheme.deepBlue,
-              ),
+            child: ListView(
+              children: [
+                for (var i = 0; i < sections.length; i++)
+                  _sideItem(sections, i),
+              ],
             ),
-          ),
-          DropdownButton<String>(
-            value: course['status'],
-            underline: const SizedBox.shrink(),
-            items: _courseStatuses
-                .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                .toList(),
-            onChanged: (v) {
-              if (v != null) setState(() => course['status'] = v);
-            },
-          ),
-          IconButton(
-            tooltip: 'Delete course',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => setState(() => _courses.remove(course)),
           ),
         ],
       ),
     );
   }
 
-  void _addCourse() {
-    if (!_courseFormKey.currentState!.validate()) return;
-    setState(() {
-      _courses.insert(0, {'title': _courseTitle.text.trim(), 'status': 'Draft'});
-      _courseTitle.clear();
-    });
-  }
-
-  // -------------------------------------------------------- Order management
-
-  Widget _orderManagement() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Text(
-          'Order management',
-          style: TextStyle(
-            fontSize: 26,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.deepBlue,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text('Pending → Paid → Processing → Shipped → Delivered'),
-        const SizedBox(height: 18),
-        ..._orders.map(
-          (order) => Container(
-            margin: const EdgeInsets.only(bottom: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+  Widget _sideItem(List<_Section> sections, int i) {
+    final selected = i == _index;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _select(sections, i),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE4E0E9)),
+              color: selected
+                  ? Colors.white.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
-                SizedBox(
-                  width: 90,
-                  child: Text(
-                    order['no']!,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
+                Icon(
+                  sections[i].icon,
+                  size: 20,
+                  color: selected ? AppTheme.softYellow : Colors.white70,
                 ),
-                Expanded(child: Text(order['customer']!)),
-                Text(order['amount']!),
-                const SizedBox(width: 16),
-                DropdownButton<String>(
-                  value: order['status'],
-                  underline: const SizedBox.shrink(),
-                  items: _orderStatuses
-                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setState(() => order['status'] = v);
-                  },
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    sections[i].title,
+                    style: TextStyle(
+                      color: selected ? Colors.white : Colors.white70,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
         ),
-      ],
+      ),
     );
   }
 
-  Widget _comingSoon(String name) {
+  // ------------------------------------------------------------ tab strip
+  Widget _topNav(List<_Section> sections) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(30),
-      decoration: BoxDecoration(
+      decoration: const BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE4E0E9)),
+        border: Border(bottom: BorderSide(color: Color(0xFFE4E7EC))),
       ),
-      child: Text(
-        '$name management will be built in the full project '
-        '(Checkpoints 2 and 3).',
-        style: const TextStyle(fontSize: 16, color: AppTheme.greyText),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+          children: [
+            for (var i = 0; i < sections.length; i++) _topItem(sections, i),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _topItem(List<_Section> sections, int i) {
+    final selected = i == _index;
+    return InkWell(
+      onTap: () => _select(sections, i),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppTheme.deepBlue : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(sections[i].icon,
+                size: 18,
+                color: selected ? AppTheme.deepBlue : AppTheme.greyText),
+            const SizedBox(width: 8),
+            Text(
+              sections[i].title,
+              style: TextStyle(
+                color: selected ? AppTheme.deepBlue : AppTheme.greyText,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

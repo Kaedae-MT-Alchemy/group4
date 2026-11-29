@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'cart_provider.dart';
 import 'product_models.dart';
@@ -177,6 +178,25 @@ class StoreService {
     });
   }
 
+  /// Every product, including drafts and archived (staff only).
+  Stream<List<Product>> allProducts() {
+    return _products.snapshots().map((s) {
+      final list = s.docs.map(Product.fromDoc).toList();
+      list.sort((a, b) => a.name.compareTo(b.name));
+      return list;
+    });
+  }
+
+  Future<void> saveProduct(Product p) => _products.doc(p.id).set(p.toMap());
+
+  Future<void> setProductStatus(String id, String status) =>
+      _products.doc(id).update({'status': status});
+
+  Future<void> setStock(String id, int stock) =>
+      _products.doc(id).update({'stock': stock});
+
+  Future<void> deleteProduct(String id) => _products.doc(id).delete();
+
   /// Admin only (enforced by the Firestore rules). Safe to run twice.
   Future<void> loadSampleProducts() async {
     final batch = _db.batch();
@@ -198,7 +218,8 @@ class StoreService {
 
   /// Creates the order. [paymentStatus] is 'successful' or 'pending'.
   /// Successful payments also unlock the digital products in the library.
-  Future<String> createOrder({
+  /// Returns (orderId, orderNumber).
+  Future<(String, String)> createOrder({
     required String uid,
     required CartProvider cart,
     required Map<String, dynamic> customer,
@@ -251,7 +272,7 @@ class StoreService {
         products: items.map((i) => i.product).toList(),
       );
     }
-    return ref.id;
+    return (ref.id, number);
   }
 
   Future<void> _grantDigital({
@@ -304,6 +325,21 @@ class StoreService {
     final next = order.nextStatus;
     if (next == null) return;
     await _orders.doc(order.id).update({'status': next});
+
+    // Tell the buyer (shown in the bell icon on their account).
+    final email = '${order.customer['email'] ?? ''}'.trim().toLowerCase();
+    if (email.isEmpty) return;
+    try {
+      await _db.collection('notifications').add({
+        'recipientEmail': email,
+        'title': 'Order update',
+        'body': 'Your order ${order.orderNumber} is now: $next.',
+        'read': false,
+        'createdAt': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      debugPrint('Order notification skipped: $e');
+    }
   }
 
   /// Staff: a pending payment was received. Marks it paid and unlocks

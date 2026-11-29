@@ -85,7 +85,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF7F6F9),
-      appBar: const MainAppBar(),
+      appBar: const MainAppBar(pageTitle: 'Upskilling'),
       body: LayoutBuilder(
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 900;
@@ -273,7 +273,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             'LEARNING HUB',
             style: TextStyle(
               color: AppTheme.deepBlue,
-              fontSize: 9,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1,
             ),
@@ -409,7 +409,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             children: [
               Image.asset(course.image,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) =>
+                  errorBuilder: (_, _, _) =>
                       Container(color: AppTheme.deepBlue)),
               Container(
                 decoration: BoxDecoration(
@@ -515,7 +515,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
         text,
         style: const TextStyle(
           color: AppTheme.deepBlue,
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.8,
         ),
@@ -549,7 +549,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
           'EXPLORE LEARNING',
           style: TextStyle(
             color: AppTheme.purple,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.2,
           ),
@@ -629,7 +629,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
             children: [
               Image.asset(course.image,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(color: accent)),
+                  errorBuilder: (_, _, _) => Container(color: accent)),
               Container(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -667,7 +667,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                             course.category.toUpperCase(),
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 8,
+                              fontSize: 10,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 0.7,
                             ),
@@ -723,7 +723,7 @@ class _CoursesScreenState extends State<CoursesScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: titleColor,
-                              fontSize: 10,
+                              fontSize: 11,
                               fontWeight: FontWeight.w700,
                             ),
                           ),

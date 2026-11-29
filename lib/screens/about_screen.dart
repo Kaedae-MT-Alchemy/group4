@@ -5,6 +5,8 @@ import '../theme/app_theme.dart';
 import '../widgets/page_sections.dart';
 import '../widgets/testimonials_section.dart';
 import 'courses_screen.dart';
+import 'impact_stories_screen.dart';
+import '../widgets/photo_blocks.dart';
 
 /// About MT Alchemy (brief Page 2): Who We Are, Vision, Mission, Our
 /// Approach, Why Emotional Intelligence Matters, Our Impact, Founder, Team.
@@ -51,6 +53,7 @@ class AboutScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      title: 'About',
       children: [
         PageHero(
           eyebrow: 'OUR STORY',
@@ -64,6 +67,12 @@ class AboutScreen extends StatelessWidget {
                 icon: Icons.school_outlined),
           ],
         ),
+        const PhotoRow(photos: [
+          PhotoSpec('photo_team_conversation.jpg',
+              'A relaxed group conversation where colleagues are laughing together'),
+          PhotoSpec('photo_team_applause.jpg',
+              'A team applauding around a meeting table'),
+        ]),
         const SectionHeading(eyebrow: 'Who we are', title: 'A human-centered approach'),
         _para(
             'MT Alchemy works with individuals, teams and organisations to build the human skills that matter most: emotional intelligence, leadership, communication, team effectiveness and workplace well-being.'),
@@ -122,6 +131,20 @@ class AboutScreen extends StatelessWidget {
                     style: TextStyle(color: AppTheme.greyText, fontSize: 16)),
               ),
             ],
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: TextButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ImpactStoriesScreen()),
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: const Text('Read impact stories'),
+            ),
           ),
         ),
         const SectionHeading(eyebrow: 'Founder', title: 'Meet the founder'),

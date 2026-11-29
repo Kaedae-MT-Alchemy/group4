@@ -1,0 +1,16 @@
+{
+  "name": "firebase_seed",
+  "version": "1.0.0",
+  "description": "These steps create 5 ready-to-use accounts (admin, trainer, learner, employer, employee). They only need to be done once. You need Node.js installed.",
+  "main": "seed_demo_accounts.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}

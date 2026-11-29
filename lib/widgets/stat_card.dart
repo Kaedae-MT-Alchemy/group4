@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
+import 'fade_in.dart';
 
 const _border = Color(0xFFE4E0E9);
 
@@ -87,7 +88,16 @@ class StatGrid extends StatelessWidget {
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: [for (final ch in children) SizedBox(width: w, child: ch)],
+          children: [
+            for (var i = 0; i < children.length; i++)
+              SizedBox(
+                width: w,
+                child: FadeSlideIn(
+                  delay: Duration(milliseconds: 50 * (i % 8)),
+                  child: children[i],
+                ),
+              ),
+          ],
         );
       },
     );
@@ -132,7 +142,7 @@ class DashCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (trailing != null) trailing!,
+              ?trailing,
             ],
           ),
           const SizedBox(height: 14),

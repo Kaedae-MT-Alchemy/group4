@@ -1,0 +1,9 @@
+Add this block to your firestore.rules, just ABOVE the final catch-all block
+("match /{document=**} { allow read, write: if false; }"), then press Publish.
+
+    // Store-wide settings (shipping fee, free-shipping threshold).
+    // Anyone may read them (the cart needs them); only an admin can change them.
+    match /settings/{id} {
+      allow read: if true;
+      allow write: if signedIn() && myRole() == 'admin';
+    }

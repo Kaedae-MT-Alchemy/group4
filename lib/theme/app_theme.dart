@@ -5,9 +5,9 @@ class AppTheme {
   // MT ALCHEMY BRAND COLORS
   // =========================
 
-  static const Color deepBlue = Color(0xFF172A4D);
-  static const Color softYellow = Color(0xFFF4D35E);
-  static const Color purple = Color(0xFF7657A6);
+  static const Color deepBlue = Color(0xFF1800AC); // logo indigo
+  static const Color softYellow = Color(0xFFFCC930); // logo gold
+  static const Color purple = Color(0xFF5B3FD6); // lighter indigo accent (AA on white: 6.7:1)
 
   static const Color background = Color(0xFFF7F8FA);
   static const Color white = Colors.white;
@@ -106,11 +106,24 @@ class AppTheme {
     // APP BAR
     // =========================
 
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {
+        TargetPlatform.android: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.windows: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.linux: FadeUpwardsPageTransitionsBuilder(),
+        TargetPlatform.fuchsia: FadeUpwardsPageTransitionsBuilder(),
+      },
+    ),
     appBarTheme: const AppBarTheme(
       backgroundColor: white,
       foregroundColor: darkText,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
       centerTitle: false,
+      shape: Border(bottom: BorderSide(color: Color(0xFFE4E7EC))),
     ),
 
     // =========================
@@ -121,7 +134,9 @@ class AppTheme {
       style: ElevatedButton.styleFrom(
         backgroundColor: deepBlue,
         foregroundColor: white,
-        minimumSize: const Size(double.infinity, 52),
+        // A finite width on purpose: Size(double.infinity, ...) crashes with
+        // "BoxConstraints forces an infinite width" when a button sits in a Row.
+        minimumSize: const Size(64, 52),
         elevation: 0,
         padding: const EdgeInsets.symmetric(
           horizontal: 24,
@@ -144,7 +159,9 @@ class AppTheme {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: deepBlue,
-        minimumSize: const Size(double.infinity, 52),
+        // A finite width on purpose: Size(double.infinity, ...) crashes with
+        // "BoxConstraints forces an infinite width" when a button sits in a Row.
+        minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(
           horizontal: 24,
           vertical: 15,
@@ -221,6 +238,7 @@ class AppTheme {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: Color(0xFFEAECF0)),
       ),
     ),
 

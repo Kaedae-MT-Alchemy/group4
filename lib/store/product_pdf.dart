@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
+import '../content/brand_assets.dart';
+
 /// Builds the file a buyer downloads for a digital product.
 /// DEMO: this generates a licensed sample PDF. When MT Alchemy has real files,
 /// upload them to Firebase Storage and download those instead.
@@ -11,9 +13,10 @@ Future<Uint8List> buildProductPdf({
   required String licensedTo,
   required String orderNumber,
 }) async {
-  const navy = PdfColor.fromInt(0xFF172A4D);
+  const navy = PdfColor.fromInt(0xFF1800AC);
   const grey = PdfColor.fromInt(0xFF667085);
 
+  final logo = await loadPdfLogo();
   final doc = pw.Document(title: productName, author: 'MT Alchemy');
   doc.addPage(
     pw.Page(
@@ -22,12 +25,15 @@ Future<Uint8List> buildProductPdf({
       build: (context) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          pw.Text('MT ALCHEMY',
-              style: pw.TextStyle(
-                  color: navy,
-                  fontSize: 14,
-                  fontWeight: pw.FontWeight.bold,
-                  letterSpacing: 3)),
+          if (logo != null)
+            pw.Image(logo, width: 60, height: 60)
+          else
+            pw.Text('MT ALCHEMY',
+                style: pw.TextStyle(
+                    color: navy,
+                    fontSize: 14,
+                    fontWeight: pw.FontWeight.bold,
+                    letterSpacing: 3)),
           pw.SizedBox(height: 40),
           pw.Text(productName,
               style: pw.TextStyle(

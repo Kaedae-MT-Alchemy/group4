@@ -59,6 +59,8 @@ class StatusChip extends StatelessWidget {
       case 'shipped':
         return AppTheme.purple;
       case 'failed':
+      case 'rejected':
+      case 'cancelled':
         return const Color(0xFFD92D20);
       default: // pending
         return const Color(0xFFB7791F);

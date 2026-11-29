@@ -47,6 +47,14 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# Firebase local configuration
+# Firebase local configuration (Android only)
 android/app/google-services.json
-lib/firebase_options.dart
+
+# Local secrets: copy config/app_env.example.json to config/app_env.json
+config/app_env.json
+
+# NOTE: lib/firebase_options.dart is NOT ignored on purpose. The Firebase web
+# config is public by design, and GitHub Actions needs the file to build.
+# Secret key for the demo-account script. NEVER commit.
+firebase_seed/serviceAccountKey.json
+firebase_seed/node_modules/

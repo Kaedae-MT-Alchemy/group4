@@ -5,6 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
 import 'app_user.dart';
+import 'portal_gate.dart';
 
 /// Holds the logged-in user + role for the whole app.
 /// Use: `context.watch<AuthProvider>()` to rebuild when login state changes.
@@ -45,6 +46,14 @@ class AuthProvider extends ChangeNotifier {
     try {
       final doc = await _db.collection('users').doc(uid).get();
       _user = doc.exists ? AppUser.fromMap(uid, doc.data()!) : null;
+      // After an e-mail change is confirmed, keep the stored e-mail in step.
+      final authEmail = _auth.currentUser?.email;
+      if (_user != null &&
+          authEmail != null &&
+          authEmail.toLowerCase() != _user!.email.toLowerCase()) {
+        await _db.collection('users').doc(uid).update({'email': authEmail});
+        _user = AppUser.fromMap(uid, {...doc.data()!, 'email': authEmail});
+      }
     } catch (e) {
       debugPrint('Load profile failed: $e');
       _user = null;
@@ -138,6 +147,78 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> logout() async {
     await _auth.signOut();
+    PortalGate.instance.reset(); // back to the public home page
+  }
+
+  /// Saves profile fields (never the role) and reloads the profile.
+  Future<bool> updateProfile(Map<String, dynamic> fields) async {
+    final uid = _auth.currentUser?.uid;
+    if (uid == null) return false;
+    final safe = Map<String, dynamic>.from(fields)
+      ..remove('role')
+      ..remove('email');
+    _busy = true;
+    _error = null;
+    notifyListeners();
+    try {
+      await _db.collection('users').doc(uid).update(safe);
+      await _loadProfile(uid);
+      _busy = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Update profile failed: $e');
+      _error = 'Could not save your profile. Please try again.';
+      _busy = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Returns an error message, or null when the password was confirmed.
+  Future<String?> _reauthenticate(String currentPassword) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) return 'You are not signed in.';
+    try {
+      await user.reauthenticateWithCredential(
+        EmailAuthProvider.credential(email: email, password: currentPassword),
+      );
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _friendly(e.code);
+    } catch (_) {
+      return 'Could not verify your password.';
+    }
+  }
+
+  /// Returns an error message, or null on success.
+  Future<String?> changePassword(String current, String next) async {
+    final error = await _reauthenticate(current);
+    if (error != null) return error;
+    try {
+      await _auth.currentUser!.updatePassword(next);
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _friendly(e.code);
+    } catch (_) {
+      return 'Could not change the password.';
+    }
+  }
+
+  /// Sends a verification link to the new address. The login e-mail changes
+  /// once the person confirms it. Returns an error message, or null.
+  Future<String?> changeEmail(String current, String newEmail) async {
+    final error = await _reauthenticate(current);
+    if (error != null) return error;
+    try {
+      await _auth.currentUser!.verifyBeforeUpdateEmail(newEmail.trim());
+      return null;
+    } on FirebaseAuthException catch (e) {
+      return _friendly(e.code);
+    } catch (_) {
+      return 'Could not start the e-mail change.';
+    }
   }
 
   void clearError() {
@@ -159,6 +240,8 @@ class AuthProvider extends ChangeNotifier {
         return 'Incorrect email or password.';
       case 'too-many-requests':
         return 'Too many attempts. Please wait and try again.';
+      case 'requires-recent-login':
+        return 'Please sign in again, then retry.';
       case 'network-request-failed':
         return 'Network error. Check your connection.';
       default:

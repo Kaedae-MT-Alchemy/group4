@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../settings/site_settings.dart';
 import 'product_models.dart';
 
 class CartItem {
@@ -15,6 +16,12 @@ class CartItem {
 class CartProvider extends ChangeNotifier {
   final Map<String, CartItem> _items = {};
 
+  CartProvider() {
+    // Redraw the cart when an administrator changes the shipping settings.
+    SiteSettings.instance.shippingFee.addListener(notifyListeners);
+    SiteSettings.instance.freeShippingOver.addListener(notifyListeners);
+  }
+
   List<CartItem> get items => _items.values.toList();
   bool get isEmpty => _items.isEmpty;
 
@@ -27,7 +34,12 @@ class CartProvider extends ChangeNotifier {
 
   double get subtotal => _items.values.fold(0.0, (sum, i) => sum + i.lineTotal);
   double get discount => 0; // no promo codes yet
-  double get shipping => hasPhysical ? kShippingFee : 0;
+  double get shipping {
+    if (!hasPhysical) return 0;
+    final freeOver = SiteSettings.instance.freeShippingOver.value;
+    if (freeOver > 0 && subtotal >= freeOver) return 0;
+    return SiteSettings.instance.shippingFee.value;
+  }
   double get total => subtotal - discount + shipping;
 
   bool contains(String productId) => _items.containsKey(productId);

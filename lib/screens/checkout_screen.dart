@@ -3,7 +3,8 @@ import 'package:provider/provider.dart';
 
 import '../auth/auth_provider.dart';
 import '../auth/auth_widgets.dart' show Validators;
-import '../learning/payment_dialog.dart';
+import '../payments/card_payment_sheet.dart';
+import '../payments/payment_service.dart';
 import '../store/cart_provider.dart';
 import '../store/store_service.dart';
 import '../store/store_ui.dart';
@@ -97,28 +98,18 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     final uid = auth.user?.uid;
     if (uid == null || cart.isEmpty) return;
 
-    final result = await showSimulatedPayment(
+    final card = await showCardPayment(
       context,
       title: 'MT Alchemy order (${cart.count} items)',
       amount: cart.total,
     );
-    if (!mounted) return;
-
-    switch (result) {
-      case PaymentResult.cancelled:
-        return;
-      case PaymentResult.failed:
-        setState(() => _error =
-            'Payment failed. You have not been charged and your cart is kept. Please try again.');
-        return;
-      case PaymentResult.successful:
-      case PaymentResult.pending:
-        break;
-    }
+    if (!mounted || card == null) return;
 
     setState(() => _busy = true);
     try {
-      final orderId = await StoreService.instance.createOrder(
+      // The order is created as PENDING. An admin reviews the payment and
+      // confirms it, which then marks the order Paid and unlocks downloads.
+      final created = await StoreService.instance.createOrder(
         uid: uid,
         cart: cart,
         customer: {
@@ -128,8 +119,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         },
         billing: _billing(),
         shipping: cart.hasPhysical ? _shipping() : null,
-        paymentStatus:
-            result == PaymentResult.successful ? 'successful' : 'pending',
+        paymentStatus: 'pending',
+      );
+      final orderId = created.$1;
+      await PaymentService.instance.submit(
+        uid: uid,
+        userName: _name.text.trim(),
+        userEmail: auth.user?.email ?? _email.text.trim(),
+        kind: 'order',
+        refId: orderId,
+        title: 'Order #${created.$2}',
+        amount: cart.total,
+        card: card,
+        payload: {'orderNumber': created.$2},
       );
       cart.clear();
       if (!mounted) return;

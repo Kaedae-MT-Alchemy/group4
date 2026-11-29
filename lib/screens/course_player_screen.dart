@@ -26,11 +26,18 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
   int _module = 0;
   int _lesson = 0;
   bool _positioned = false; // set the start position only once
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
-    _course = CourseService.instance.course(widget.courseId);
+    _course = CourseService.instance.fullCourse(widget.courseId);
     final uid = context.read<AuthProvider>().user?.uid;
     if (uid != null) {
       _enrolment = CourseService.instance.enrolment(uid, widget.courseId);
@@ -132,107 +139,67 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
       body: LayoutBuilder(
         builder: (context, constraints) {
           final desktop = constraints.maxWidth >= 900;
+          final narrow = constraints.maxWidth < 560;
 
           return Row(
             children: [
               if (desktop)
-                SizedBox(width: 340, child: _sidebar(course, enrolment, done, percent)),
+                SizedBox(
+                    width: 320,
+                    child: _sidebar(course, enrolment, done, percent)),
               Expanded(
                 child: SingleChildScrollView(
-                  padding: EdgeInsets.all(desktop ? 40 : 20),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (!desktop) _mobileModuleSelector(course, enrolment),
-                      if (enrolment == null)
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(bottom: 18),
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppTheme.softYellow.withValues(alpha: 0.4),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Text(
-                              'Staff preview: your progress is not saved.'),
-                        ),
-                      Text(
-                        'MODULE ${_module + 1} · LESSON ${_lesson + 1} OF ${module.lessons.length}',
-                        style: const TextStyle(
-                          color: AppTheme.purple,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 1.1,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        module.title,
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 18),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(8),
-                        child: LinearProgressIndicator(
-                          value: percent / 100,
-                          minHeight: 8,
-                          backgroundColor: const Color(0xFFEDEAF4),
-                          color: AppTheme.purple,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Text('Course Progress: $percent%',
-                          style: const TextStyle(
-                              color: AppTheme.greyText, fontSize: 12)),
-                      const SizedBox(height: 24),
-                      Text(
-                        lesson.title,
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 14),
-                      LessonContent(
-                        lesson: lesson,
-                        posterImage: course.image,
-                        tall: desktop,
-                      ),
-                      const SizedBox(height: 30),
-                      Row(
+                  controller: _scroll,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: desktop ? 40 : 16,
+                    vertical: desktop ? 32 : 16,
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 820),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _previous(course, enrolment),
-                              icon: const Icon(Icons.arrow_back),
-                              label: const Text('Previous'),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: ElevatedButton.icon(
-                              onPressed: () =>
-                                  _toggleComplete(course, enrolment),
-                              icon: Icon(isDone
-                                  ? Icons.check_circle
-                                  : Icons.check_circle_outline),
-                              label: Text(isDone ? 'Completed' : 'Mark Complete'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor:
-                                    isDone ? const Color(0xFF4C7A6B) : null,
+                          if (!desktop)
+                            _lessonListButton(course, enrolment, done, percent),
+                          if (enrolment == null)
+                            Container(
+                              width: double.infinity,
+                              margin: const EdgeInsets.only(bottom: 18),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: AppTheme.softYellow.withValues(alpha: 0.4),
+                                borderRadius: BorderRadius.circular(12),
                               ),
+                              child: const Text(
+                                  'Staff preview: your progress is not saved.'),
                             ),
+                          _lessonHeader(module, lesson, percent, isDone),
+                          const SizedBox(height: 22),
+                          AnimatedSwitcher(
+                            duration: MediaQuery.of(context).disableAnimations
+                                ? Duration.zero
+                                : const Duration(milliseconds: 260),
+                            child: LessonContent(
+                            key: ValueKey('lesson_${_module}_$_lesson'),
+                            lesson: lesson,
+                            posterImage: course.image,
+                            tall: desktop,
+                            // When the video ends, tick the lesson automatically.
+                            onVideoEnded: () {
+                              if (!isDone && enrolment != null) {
+                                _toggleComplete(course, enrolment);
+                              }
+                            },
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: () => _next(course, enrolment),
-                              icon: const Icon(Icons.arrow_forward),
-                              label: const Text('Next'),
-                            ),
                           ),
+                          const SizedBox(height: 28),
+                          _navButtons(course, enrolment, isDone, narrow),
+                          const SizedBox(height: 28),
+                          if (percent == 100) _quizCard(course, enrolment),
                         ],
                       ),
-                      const SizedBox(height: 30),
-                      if (percent == 100) _quizCard(course, enrolment),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -243,9 +210,179 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
     );
   }
 
+  // ------------------------------------------------------------ lesson header
+  Widget _lessonHeader(
+      CourseModule module, Lesson lesson, int percent, bool isDone) {
+    final isVideo = lesson.type == 'video';
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppTheme.deepBlue, AppTheme.purple],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'MODULE ${_module + 1} · LESSON ${_lesson + 1} OF ${module.lessons.length}',
+            style: const TextStyle(
+              color: AppTheme.softYellow,
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            lesson.title,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 24,
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(module.title,
+              style: const TextStyle(color: Colors.white70, fontSize: 14)),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _pill(
+                  isVideo
+                      ? Icons.play_circle_outline_rounded
+                      : Icons.menu_book_rounded,
+                  isVideo ? 'Video and notes' : 'Reading'),
+              _pill(Icons.schedule_rounded, '${lesson.minutes} min'),
+              if (isDone) _pill(Icons.check_circle_rounded, 'Completed'),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: LinearProgressIndicator(
+              value: percent / 100,
+              minHeight: 6,
+              backgroundColor: Colors.white24,
+              color: AppTheme.softYellow,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text('Course progress: $percent%',
+              style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        ],
+      ),
+    );
+  }
+
+  Widget _pill(IconData icon, String text) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: Colors.white),
+          const SizedBox(width: 5),
+          Text(text,
+              style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600)),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------ buttons
+  Widget _navButtons(
+      Course course, Enrolment? enrolment, bool isDone, bool narrow) {
+    final previous = OutlinedButton.icon(
+      onPressed: () => _previous(course, enrolment),
+      icon: const Icon(Icons.arrow_back),
+      label: const Text('Previous'),
+    );
+    final next = OutlinedButton.icon(
+      onPressed: () => _next(course, enrolment),
+      icon: const Icon(Icons.arrow_forward),
+      label: const Text('Next'),
+    );
+    final complete = ElevatedButton.icon(
+      onPressed: () => _toggleComplete(course, enrolment),
+      icon: Icon(isDone ? Icons.check_circle : Icons.check_circle_outline),
+      label: Text(isDone ? 'Completed' : 'Mark complete'),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: isDone ? const Color(0xFF4C7A6B) : null,
+      ),
+    );
+
+    if (narrow) {
+      // Phone: the main action on its own row, Previous/Next side by side.
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          complete,
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: previous),
+              const SizedBox(width: 10),
+              Expanded(child: next),
+            ],
+          ),
+        ],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: previous),
+        const SizedBox(width: 12),
+        Expanded(child: complete),
+        const SizedBox(width: 12),
+        Expanded(child: next),
+      ],
+    );
+  }
+
+  /// Phone only: opens the list of modules and lessons in a bottom sheet.
+  Widget _lessonListButton(
+      Course course, Enrolment? enrolment, Set<String> done, int percent) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            builder: (sheet) => SizedBox(
+              height: MediaQuery.of(sheet).size.height * 0.8,
+              child: _sidebar(course, enrolment, done, percent,
+                  afterPick: () => Navigator.of(sheet).pop()),
+            ),
+          ),
+          icon: const Icon(Icons.list_rounded),
+          label: const Text('Course content'),
+        ),
+      ),
+    );
+  }
+
   // ----------------------------------------------------------------- sidebar
   Widget _sidebar(
-      Course course, Enrolment? enrolment, Set<String> done, int percent) {
+      Course course, Enrolment? enrolment, Set<String> done, int percent,
+      {VoidCallback? afterPick}) {
     return Container(
       decoration: const BoxDecoration(
         color: Colors.white,
@@ -319,7 +456,10 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
                                 : FontWeight.w400,
                           ),
                         ),
-                        onTap: () => _goTo(course, enrolment, mi, li),
+                        onTap: () {
+                          _goTo(course, enrolment, mi, li);
+                          afterPick?.call();
+                        },
                       ),
                   ],
                 );
@@ -327,34 +467,6 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _mobileModuleSelector(Course course, Enrolment? enrolment) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<int>(
-          value: _module,
-          isExpanded: true,
-          items: [
-            for (var i = 0; i < course.modules.length; i++)
-              DropdownMenuItem(
-                value: i,
-                child: Text('Module ${i + 1}: ${course.modules[i].title}',
-                    overflow: TextOverflow.ellipsis),
-              ),
-          ],
-          onChanged: (v) {
-            if (v != null) _goTo(course, enrolment, v, 0);
-          },
-        ),
       ),
     );
   }
@@ -461,6 +573,7 @@ class _CoursePlayerScreenState extends State<CoursePlayerScreen> {
       _module = module;
       _lesson = lesson;
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     if (enrolment != null) {
       _save(course, enrolment, enrolment.completed, module: module, lesson: lesson)
           .catchError((Object e) => debugPrint('Save position failed: $e'));

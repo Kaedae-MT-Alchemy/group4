@@ -3,13 +3,15 @@ import 'package:provider/provider.dart';
 
 import '../auth/auth_provider.dart';
 import '../auth/auth_widgets.dart' show Validators;
+import '../employer/employee_import.dart';
 import '../employer/employer_models.dart';
 import '../employer/employer_service.dart';
+import '../employer/report_export.dart' show saveCsv;
 import '../theme/app_theme.dart';
 import '../widgets/main_app_bar.dart';
 import '../widgets/stat_card.dart';
 
-/// Employee Management (brief Page 15): add, edit, remove employees and see
+/// Team Member Management (brief Page 15): add, edit, remove employees and see
 /// each person's learning status.
 class EmployeesScreen extends StatefulWidget {
   const EmployeesScreen({super.key});
@@ -162,7 +164,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
             department: dept.text,
             jobRole: role.text,
           );
-          _snack('Employee updated.');
+          _snack('Team member updated.');
         }
       } catch (e) {
         debugPrint('Employee save failed: $e');
@@ -173,6 +175,138 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
     email.dispose();
     dept.dispose();
     role.dispose();
+  }
+
+  /// Bulk import: paste rows copied from Excel / Google Sheets, or the text of
+  /// a CSV file. Shows a preview so mistakes are caught before anything is
+  /// saved.
+  Future<void> _showImport(List<EmployeeRecord> all) async {
+    final text = TextEditingController();
+    final existing = all.map((e) => e.email).toSet();
+
+    final result = await showDialog<ImportResult>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) {
+          final parsed = parseEmployeeText(text.text, existingEmails: existing);
+          final valid = parsed.valid;
+          final skipped = parsed.skipped;
+
+          return AlertDialog(
+            title: const Text('Import team members'),
+            content: SizedBox(
+              width: 560,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'In Excel or Google Sheets, select your rows (columns: '
+                      'Name, Email, Department, Job Role), copy them and '
+                      'paste below. A CSV file opened in Notepad works too.',
+                      style: TextStyle(fontSize: 13, height: 1.4),
+                    ),
+                    const SizedBox(height: 8),
+                    TextButton.icon(
+                      onPressed: () => saveCsv(
+                          kEmployeeCsvTemplate, 'employee_import_template'),
+                      icon: const Icon(Icons.download_rounded, size: 18),
+                      label: const Text('Download CSV template'),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: text,
+                      minLines: 6,
+                      maxLines: 10,
+                      onChanged: (_) => setLocal(() {}),
+                      decoration: const InputDecoration(
+                        hintText:
+                            'Aisha Rahman, aisha@company.com, Finance, Accountant',
+                        alignLabelWithHint: true,
+                      ),
+                    ),
+                    if (text.text.trim().isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        '${valid.length} ready to import'
+                        '${skipped.isEmpty ? '' : ' · ${skipped.length} will be skipped'}',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: valid.isEmpty
+                              ? const Color(0xFFB42318)
+                              : AppTheme.deepBlue,
+                        ),
+                      ),
+                      for (final r in skipped.take(8))
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Text(
+                            'Line ${r.line}: ${r.problem}'
+                            '${r.email.isEmpty ? '' : ' (${r.email})'}',
+                            style: const TextStyle(
+                                fontSize: 12, color: Color(0xFFB42318)),
+                          ),
+                        ),
+                      if (skipped.length > 8)
+                        Text('…and ${skipped.length - 8} more skipped lines',
+                            style: const TextStyle(
+                                fontSize: 12, color: AppTheme.greyText)),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppTheme.softYellow.withValues(alpha: 0.3),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Text(
+                        'No emails are sent. Each person registers as an '
+                        'Individual with the same email, and the courses you '
+                        'assign then appear on their dashboard.',
+                        style: TextStyle(fontSize: 12, height: 1.4),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: valid.isEmpty ? null : () => Navigator.pop(ctx, parsed),
+                child: Text(valid.isEmpty
+                    ? 'Import'
+                    : 'Import ${valid.length} '
+                        '${valid.length == 1 ? 'team member' : 'team members'}'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    text.dispose();
+    if (result == null) return;
+
+    final people = [
+      for (final r in result.valid)
+        (
+          name: r.name,
+          email: r.email,
+          department: r.department,
+          jobRole: r.jobRole,
+        ),
+    ];
+    try {
+      await EmployerService.instance.addEmployeesBulk(_orgId, people);
+      _snack('${people.length} team members imported.');
+    } catch (e) {
+      debugPrint('Employee import failed: $e');
+      _snack('Could not import. Check that the Firestore rules are published.');
+    }
   }
 
   Future<void> _remove(EmployeeRecord e) async {
@@ -230,38 +364,45 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
                         Row(
                           children: [
                             const Expanded(
-                              child: Text('Employee Management',
+                              child: Text('Team Member Management',
                                   style: TextStyle(
                                       color: AppTheme.deepBlue,
                                       fontSize: 30,
                                       fontWeight: FontWeight.w800)),
                             ),
+                            OutlinedButton.icon(
+                              onPressed: () => _showImport(employees),
+                              icon: const Icon(Icons.upload_file_outlined,
+                                  size: 18),
+                              label: const Text('Import'),
+                            ),
+                            const SizedBox(width: 10),
                             ElevatedButton.icon(
                               onPressed: () => _showForm(all: employees),
                               icon: const Icon(Icons.person_add_alt_1_outlined,
                                   size: 18),
-                              label: const Text('Add Employee'),
+                              label: const Text('Add Team Member'),
                             ),
                           ],
                         ),
                         const SizedBox(height: 6),
                         const Text(
-                            'Add your people, then assign them courses.',
+                            'Add your people one by one or import a list, then assign them courses.',
                             style: TextStyle(color: AppTheme.greyText)),
                         const SizedBox(height: 20),
                         if (empSnap.hasError)
                           const Text(
-                              'Employees could not be loaded. Check that the Firestore rules are published.')
+                              'Team members could not be loaded. Check that the Firestore rules are published.')
                         else
                           DashCard(
                             title: '${employees.length} '
-                                '${employees.length == 1 ? 'employee' : 'employees'}',
+                                '${employees.length == 1 ? 'team member' : 'team members'}',
                             child: employees.isEmpty
                                 ? EmptyState(
                                     icon: Icons.group_add_outlined,
                                     message:
-                                        'No employees yet. Add your first employee to get started.',
-                                    actionLabel: 'Add Employee',
+                                        'No team members yet. Add your first team member to get started.',
+                                    actionLabel: 'Add Team Member',
                                     onAction: () => _showForm(all: employees),
                                   )
                                 : _table(employees, assignments),
@@ -284,7 +425,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
       scrollDirection: Axis.horizontal,
       child: DataTable(
         columns: const [
-          DataColumn(label: Text('Employee')),
+          DataColumn(label: Text('Team member')),
           DataColumn(label: Text('Department')),
           DataColumn(label: Text('Role')),
           DataColumn(label: Text('Course')),

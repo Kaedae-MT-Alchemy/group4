@@ -13,6 +13,7 @@ class ServiceCategory {
   final String audience;
   final List<String> objectives;
   final String enquiryType; // must match an option in the contact form
+  final String format; // how the service is delivered, shown on the card
 
   const ServiceCategory({
     required this.id,
@@ -22,6 +23,7 @@ class ServiceCategory {
     required this.audience,
     required this.objectives,
     required this.enquiryType,
+    this.format = 'Workshop · coaching · programme',
   });
 }
 
@@ -29,7 +31,7 @@ const serviceCategories = <ServiceCategory>[
   ServiceCategory(
     id: 'ei-mindfulness',
     title: 'Emotional Intelligence & Mindfulness',
-    icon: Icons.psychology_outlined,
+    icon: Icons.self_improvement_outlined,
     summary:
         'Practical sessions that build self-awareness, emotional regulation and mindful habits at work.',
     audience: 'Teams and individuals at every level of an organisation.',
@@ -39,11 +41,12 @@ const serviceCategories = <ServiceCategory>[
       'Build simple mindfulness habits for the workday.',
     ],
     enquiryType: 'Corporate Training',
+    format: 'Workshops · guided practice · coaching',
   ),
   ServiceCategory(
     id: 'leadership-communication',
     title: 'Leadership & Communication',
-    icon: Icons.record_voice_over_outlined,
+    icon: Icons.emoji_events_outlined,
     summary:
         'Develop leaders who communicate with clarity, empathy and confidence.',
     audience: 'Emerging leaders, managers and senior leadership teams.',
@@ -53,6 +56,7 @@ const serviceCategories = <ServiceCategory>[
       'Build trust and accountability in teams.',
     ],
     enquiryType: 'Leadership Development',
+    format: 'Cohort workshops · 1:1 coaching',
   ),
   ServiceCategory(
     id: 'wellbeing-assessment',
@@ -67,11 +71,12 @@ const serviceCategories = <ServiceCategory>[
       'Prioritise practical next steps.',
     ],
     enquiryType: 'Corporate Training',
+    format: 'Survey · interviews · findings report',
   ),
   ServiceCategory(
     id: 'team-effectiveness',
     title: 'Team Building & Team Effectiveness',
-    icon: Icons.groups_outlined,
+    icon: Icons.hub_outlined,
     summary:
         'Help teams connect, collaborate and work through conflict together.',
     audience: 'Teams that want stronger collaboration and trust.',
@@ -81,11 +86,12 @@ const serviceCategories = <ServiceCategory>[
       'Turn team activities into lasting habits.',
     ],
     enquiryType: 'Team Development',
+    format: 'Team sessions · away days · follow-ups',
   ),
   ServiceCategory(
     id: 'csr-esg',
     title: 'CSR & ESG',
-    icon: Icons.volunteer_activism_outlined,
+    icon: Icons.eco_outlined,
     summary:
         'People-centred CSR and ESG programmes that create meaningful community impact.',
     audience: 'Organisations planning CSR or ESG initiatives with a people focus.',
@@ -95,11 +101,12 @@ const serviceCategories = <ServiceCategory>[
       'Measure and share the impact.',
     ],
     enquiryType: 'Partnership',
+    format: 'Community projects · talks · impact reports',
   ),
   ServiceCategory(
     id: 'customized',
     title: 'Customized Programmes',
-    icon: Icons.tune_outlined,
+    icon: Icons.extension_outlined,
     summary:
         'Programmes shaped around your people, goals and workforce demographics.',
     audience: 'Organisations with specific goals or diverse teams.',
@@ -109,6 +116,7 @@ const serviceCategories = <ServiceCategory>[
       'Deliver, review and refine.',
     ],
     enquiryType: 'Corporate Training',
+    format: 'Designed with you · any length · any group',
   ),
 ];
 

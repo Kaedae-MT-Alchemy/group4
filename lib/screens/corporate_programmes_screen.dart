@@ -5,6 +5,7 @@ import '../content/brochure_pdf.dart';
 import '../content/site_content.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_sections.dart';
+import '../widgets/photo_blocks.dart';
 
 /// Programme catalogue (brief Page 6). Public programmes have a fixed price;
 /// corporate programmes are "Request a Quote".
@@ -26,6 +27,7 @@ class CorporateProgrammesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      title: 'Corporate Programmes',
       children: [
         const PageHero(
           eyebrow: 'PROGRAMMES',
@@ -33,6 +35,12 @@ class CorporateProgrammesScreen extends StatelessWidget {
           subtitle:
               'Choose a ready-made public programme, or ask for a corporate programme tailored to your team. Programmes can adapt to diverse workforce and team demographics under customization.',
         ),
+        const PhotoRow(photos: [
+          PhotoSpec('photo_team_meeting_lead.jpg',
+              'A team leader standing to address colleagues at a meeting table'),
+          PhotoSpec('photo_colleagues_review.jpg',
+              'Three colleagues reviewing a tablet and laptop together'),
+        ]),
         const SectionHeading(eyebrow: 'Browse', title: 'Available programmes'),
         for (final p in programmes) _card(context, p),
         CtaBand(

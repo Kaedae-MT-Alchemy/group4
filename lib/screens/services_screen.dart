@@ -1,19 +1,31 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../auth/app_user.dart';
+import '../auth/auth_provider.dart';
 import '../content/site_content.dart';
 import '../theme/app_theme.dart';
 import '../widgets/page_sections.dart';
 import 'individual_coaching_screen.dart';
 import 'organizations_screen.dart';
+import 'register_screen.dart';
+import 'login_screen.dart';
+import '../widgets/photo_blocks.dart';
 
-/// Services directory (brief Page 3): six categories, each with a write-up,
-/// who it is for, key objectives and an Enquiry button.
+/// Services directory (brief Page 3, "employer account only"): six categories,
+/// each with a write-up, who it is for, key objectives and an Enquiry button.
+///
+/// The directory itself is shown to employer, trainer and administrator
+/// accounts. Everyone else sees the hero, the two paths (individuals and
+/// organisations) and a short notice with a way to register as an employer,
+/// so journey E can still start from the Organizations page.
 class ServicesScreen extends StatelessWidget {
   const ServicesScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      title: 'Services',
       children: [
         PageHero(
           eyebrow: 'MT ALCHEMY SERVICES',
@@ -30,6 +42,12 @@ class ServicesScreen extends StatelessWidget {
                 )),
           ],
         ),
+        const PhotoRow(photos: [
+          PhotoSpec('photo_training_whiteboard.jpg',
+              'A facilitator presenting at a whiteboard to a seated team'),
+          PhotoSpec('photo_workshop_flipchart.jpg',
+              'A trainer explaining charts on a flipchart to colleagues'),
+        ]),
         const SectionHeading(eyebrow: 'Who it is for', title: 'Choose your path'),
         ResponsiveGrid(
           maxColumns: 2,
@@ -55,7 +73,10 @@ class ServicesScreen extends StatelessWidget {
           title: 'What we offer',
           subtitle: 'Tap a service to see who it is for and what it covers.',
         ),
-        for (final s in serviceCategories) _ServiceTile(service: s),
+        if (_canSeeDirectory(context))
+          for (final s in serviceCategories) _ServiceTile(service: s)
+        else
+          const _EmployerOnlyNotice(),
         CtaBand(
           title: 'Need help choosing?',
           text: 'Tell us what you or your organisation would like to develop and we will guide you.',
@@ -68,6 +89,98 @@ class ServicesScreen extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+bool _canSeeDirectory(BuildContext context) {
+  final role = context.watch<AuthProvider>().role;
+  return role == UserRole.employer ||
+      role == UserRole.trainer ||
+      role == UserRole.admin;
+}
+
+/// Shown instead of the directory to guests and learners.
+class _EmployerOnlyNotice extends StatelessWidget {
+  const _EmployerOnlyNotice();
+
+  @override
+  Widget build(BuildContext context) {
+    final signedIn = context.watch<AuthProvider>().isLoggedIn;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        color: AppTheme.purple.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: const Color(0xFFE5E7EB)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.lock_outline_rounded, color: AppTheme.deepBlue),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'The service directory is for employer accounts',
+                  style: TextStyle(
+                    color: AppTheme.deepBlue,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            signedIn
+                ? 'You are signed in with a learner account. Register an employer account to see each corporate service in detail, or read about our solutions on the Organizations page.'
+                : 'Register an employer account to see each corporate service in detail, or read about our solutions on the Organizations page. Individuals can explore Individual Coaching.',
+            style: const TextStyle(color: AppTheme.greyText, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              ElevatedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const RegisterScreen(
+                      initialType: RegType.employer,
+                      returnToPrevious: true,
+                    ),
+                  ),
+                ),
+                child: const Text('Register as an employer'),
+              ),
+              if (!signedIn)
+                OutlinedButton(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const LoginScreen(returnToPrevious: true),
+                    ),
+                  ),
+                  child: const Text('Sign in'),
+                ),
+              OutlinedButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const OrganizationsScreen()),
+                ),
+                child: const Text('Organizations'),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -105,8 +218,29 @@ class _ServiceTile extends StatelessWidget {
                   color: AppTheme.deepBlue,
                   fontWeight: FontWeight.w800,
                   fontSize: 17)),
-          subtitle: Text(service.summary,
-              style: const TextStyle(color: AppTheme.greyText, height: 1.4)),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(service.summary,
+                  style:
+                      const TextStyle(color: AppTheme.greyText, height: 1.4)),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  const Icon(Icons.event_note_outlined,
+                      size: 14, color: AppTheme.purple),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(service.format,
+                        style: const TextStyle(
+                            color: AppTheme.purple,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ],
+              ),
+            ],
+          ),
           children: [
             const Text('Who it is for',
                 style: TextStyle(fontWeight: FontWeight.w800)),

@@ -118,15 +118,9 @@ class AdminOrdersScreen extends StatelessWidget {
                           runSpacing: 8,
                           children: [
                             if (pendingPayment)
-                              ElevatedButton.icon(
-                                onPressed: () => _run(
-                                  context,
-                                  () => StoreService.instance
-                                      .markPaymentReceived(o),
-                                ),
-                                icon: const Icon(Icons.payments_outlined,
-                                    size: 18),
-                                label: const Text('Mark payment received'),
+                              const Text(
+                                'Waiting for payment review (see the Payments section).',
+                                style: TextStyle(color: AppTheme.greyText),
                               )
                             else if (next != null)
                               ElevatedButton.icon(
@@ -139,7 +133,7 @@ class AdminOrdersScreen extends StatelessWidget {
                                 label: Text('Move to $next'),
                               )
                             else
-                              const Text('Order complete',
+                              Text(o.status == 'Cancelled' ? 'Order cancelled (payment rejected)' : 'Order complete',
                                   style: TextStyle(color: AppTheme.greyText)),
                           ],
                         ),

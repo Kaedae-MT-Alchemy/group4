@@ -145,6 +145,7 @@ class NotificationRecord {
   final String body;
   final bool read;
   final DateTime createdAt;
+  final String link; // which screen to open (payments, approvals, ...)
 
   const NotificationRecord({
     required this.id,
@@ -152,6 +153,7 @@ class NotificationRecord {
     required this.body,
     required this.read,
     required this.createdAt,
+    this.link = '',
   });
 
   factory NotificationRecord.fromDoc(DocumentSnapshot<Map<String, dynamic>> doc) {
@@ -162,6 +164,7 @@ class NotificationRecord {
       body: (d['body'] ?? '') as String,
       read: (d['read'] ?? false) as bool,
       createdAt: (d['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
+      link: (d['link'] ?? '') as String,
     );
   }
 }

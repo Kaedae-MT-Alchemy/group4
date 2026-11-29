@@ -5,7 +5,9 @@ import '../theme/app_theme.dart';
 import '../widgets/page_sections.dart';
 import '../widgets/testimonials_section.dart';
 import 'corporate_programmes_screen.dart';
+import 'impact_stories_screen.dart';
 import 'services_screen.dart';
+import '../widgets/photo_blocks.dart';
 
 /// Main corporate landing page (brief Page 5) and the start of Journey E:
 /// Organizations -> select service -> submit enquiry.
@@ -25,6 +27,7 @@ class OrganizationsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return PageShell(
+      title: 'Organizations',
       children: [
         PageHero(
           eyebrow: 'FOR ORGANIZATIONS',
@@ -42,32 +45,46 @@ class OrganizationsScreen extends StatelessWidget {
                         builder: (_) => const CorporateProgrammesScreen()))),
           ],
         ),
+        const PhotoRow(photos: [
+          PhotoSpec('photo_partnership_handshake.jpg',
+              'Colleagues shaking hands and applauding after an agreement'),
+          PhotoSpec('photo_boardroom_view.jpg',
+              'A boardroom with a view over the city'),
+        ]),
         const SectionHeading(
           eyebrow: 'Organizational challenges',
           title: 'Does any of this sound familiar?',
         ),
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
+        ResponsiveGrid(
+          maxColumns: 3,
           children: [
             for (final c in organizationalChallenges)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
                   color: Colors.white,
-                  borderRadius: BorderRadius.circular(30),
+                  borderRadius: BorderRadius.circular(18),
                   border: Border.all(color: const Color(0xFFE5E7EB)),
                 ),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline,
-                        size: 18, color: AppTheme.purple),
-                    const SizedBox(width: 8),
-                    Text(c,
-                        style: const TextStyle(
-                            color: AppTheme.deepBlue,
-                            fontWeight: FontWeight.w700)),
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: AppTheme.softYellow.withValues(alpha: 0.30),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(_challengeIcon(c),
+                          size: 20, color: AppTheme.deepBlue),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(c,
+                          style: const TextStyle(
+                              color: AppTheme.deepBlue,
+                              fontWeight: FontWeight.w700)),
+                    ),
                   ],
                 ),
               ),
@@ -113,6 +130,20 @@ class OrganizationsScreen extends StatelessWidget {
             ],
           ),
         ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: TextButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ImpactStoriesScreen()),
+              ),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+              label: const Text('Read impact stories'),
+            ),
+          ),
+        ),
         const TestimonialsSection(),
         Align(
           alignment: Alignment.centerLeft,
@@ -134,5 +165,27 @@ class OrganizationsScreen extends StatelessWidget {
         ),
       ],
     );
+  }
+}
+
+/// One icon per challenge named in the brief.
+IconData _challengeIcon(String challenge) {
+  switch (challenge) {
+    case 'Employee burnout':
+      return Icons.battery_alert_outlined;
+    case 'Rising stress':
+      return Icons.speed_outlined;
+    case 'Communication breakdowns':
+      return Icons.sms_failed_outlined;
+    case 'Team conflicts':
+      return Icons.bolt_outlined;
+    case 'Leadership gaps':
+      return Icons.person_search_outlined;
+    case 'Low employee engagement':
+      return Icons.sentiment_dissatisfied_outlined;
+    case 'High turnover':
+      return Icons.logout_outlined;
+    default:
+      return Icons.error_outline;
   }
 }

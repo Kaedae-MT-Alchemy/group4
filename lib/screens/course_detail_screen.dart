@@ -5,11 +5,14 @@ import '../auth/app_user.dart';
 import '../auth/auth_provider.dart';
 import '../learning/course_models.dart';
 import '../learning/course_service.dart';
-import '../learning/payment_dialog.dart';
+import '../payments/card_payment_sheet.dart';
+import '../payments/payment_models.dart';
+import '../payments/payment_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/course_reviews.dart';
 import '../widgets/main_app_bar.dart';
 import 'course_player_screen.dart';
-import 'login_screen.dart';
+import '../auth/guest_gate.dart';
 
 /// Course detail page for one course, loaded from Firestore by id.
 class CourseDetailScreen extends StatefulWidget {
@@ -23,6 +26,7 @@ class CourseDetailScreen extends StatefulWidget {
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   late final Stream<Course?> _course;
   Stream<Enrolment?>? _enrolment;
+  Stream<List<PaymentRecord>>? _payments;
   bool _busy = false;
 
   @override
@@ -32,6 +36,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final uid = context.read<AuthProvider>().user?.uid;
     if (uid != null) {
       _enrolment = CourseService.instance.enrolment(uid, widget.courseId);
+      _payments = PaymentService.instance.mine(uid);
     }
   }
 
@@ -50,33 +55,49 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final uid = context.read<AuthProvider>().user?.uid;
     if (uid == null) return;
 
-    var paid = 0.0;
     if (course.price > 0) {
-      final result = await showSimulatedPayment(
+      final card = await showCardPayment(
         context,
         title: course.title,
         amount: course.price,
       );
-      if (!mounted) return;
-      switch (result) {
-        case PaymentResult.failed:
-          _snack('Payment failed. You have not been charged.');
-          return;
-        case PaymentResult.pending:
-          _snack('Payment pending. You will get access once it is confirmed.');
-          return;
-        case PaymentResult.cancelled:
-          return;
-        case PaymentResult.successful:
-          paid = course.price;
+      if (!mounted || card == null) return;
+
+      setState(() => _busy = true);
+      try {
+        final user = context.read<AuthProvider>().user;
+        await PaymentService.instance.submit(
+          uid: uid,
+          userName: user?.name ?? '',
+          userEmail: user?.email ?? '',
+          kind: 'course',
+          refId: course.id,
+          title: course.title,
+          amount: course.price,
+          card: card,
+          payload: {'courseTitle': course.title},
+        );
+        if (mounted) {
+          _snack('Payment submitted. You will get access once our team confirms it.');
+        }
+      } catch (e) {
+        debugPrint('Payment submit failed: $e');
+        if (mounted) _snack('Could not submit your payment. Please try again.');
       }
+      if (mounted) setState(() => _busy = false);
+      return;
     }
 
+    // Free course: enrol straight away.
     setState(() => _busy = true);
     try {
-      await CourseService.instance.enrol(course, uid, amountPaid: paid);
+      final me = context.read<AuthProvider>().user;
+      await CourseService.instance.enrol(course, uid,
+          amountPaid: 0,
+          learnerName: me?.name ?? '',
+          learnerEmail: me?.email ?? '');
       if (!mounted) return;
-      _snack('Payment successful. You are enrolled in ${course.title}.');
+      _snack('You are enrolled in ${course.title}.');
       _openPlayer();
     } catch (e) {
       debugPrint('Enrol failed: $e');
@@ -136,6 +157,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                           const SizedBox(height: 24),
                           _content(course),
                         ],
+                        const SizedBox(height: 24),
+                        CourseReviewsSection(courseId: course.id),
                         const SizedBox(height: 30),
                       ],
                     ),
@@ -170,7 +193,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         children: [
           Image.asset(course.image,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Container(color: AppTheme.deepBlue)),
+              errorBuilder: (_, _, _) => Container(color: AppTheme.deepBlue)),
           Container(
             decoration: BoxDecoration(
               gradient: LinearGradient(
@@ -234,7 +257,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           'ABOUT THIS COURSE',
           style: TextStyle(
             color: AppTheme.purple,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.2,
           ),
@@ -285,7 +308,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           'COURSE CONTENT',
           style: TextStyle(
             color: AppTheme.purple,
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.2,
           ),
@@ -373,7 +396,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               number.toString().padLeft(2, '0'),
               style: const TextStyle(
                 color: AppTheme.deepBlue,
-                fontSize: 10,
+                fontSize: 11,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -389,7 +412,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         ),
         subtitle: Text(
           '${module.lessons.length} lessons',
-          style: const TextStyle(color: AppTheme.greyText, fontSize: 10),
+          style: const TextStyle(color: AppTheme.greyText, fontSize: 11),
         ),
       ),
     );
@@ -405,10 +428,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     if (!auth.isLoggedIn) {
       return card(
         ElevatedButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LoginScreen()),
-          ),
+          onPressed: () =>
+              requireSignIn(context, action: 'enrol in this course'),
           child: const Text('Sign in to enrol'),
         ),
         note: 'Create a free account to enrol in this course.',
@@ -445,18 +466,37 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             note: 'You are enrolled in this course.',
           );
         }
-        return card(
-          ElevatedButton(
-            onPressed: _busy ? null : () => _enrol(course),
-            child: Text(_busy
-                ? 'Enrolling…'
-                : (course.price > 0
-                    ? 'Enrol · ${course.priceLabel}'
-                    : 'Enrol for Free')),
-          ),
-          note: course.price > 0
-              ? 'Demo checkout: no real payment is taken.'
-              : null,
+        return StreamBuilder<List<PaymentRecord>>(
+          stream: _payments,
+          builder: (context, paySnap) {
+            final pending = (paySnap.data ?? const <PaymentRecord>[]).any((p) =>
+                p.kind == 'course' &&
+                p.refId == course.id &&
+                p.status == 'pending');
+            if (pending) {
+              return card(
+                const ElevatedButton(
+                  onPressed: null,
+                  child: Text('Payment pending review'),
+                ),
+                note:
+                    'Our team is reviewing your payment. You will get access once it is confirmed.',
+              );
+            }
+            return card(
+              ElevatedButton(
+                onPressed: _busy ? null : () => _enrol(course),
+                child: Text(_busy
+                    ? 'Please wait…'
+                    : (course.price > 0
+                        ? 'Enrol · ${course.priceLabel}'
+                        : 'Enrol for Free')),
+              ),
+              note: course.price > 0
+                  ? 'Demo card checkout. Payments are reviewed before access is granted.'
+                  : null,
+            );
+          },
         );
       },
     );
@@ -487,7 +527,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             'YOUR NEXT STEP',
             style: TextStyle(
               color: AppTheme.purple,
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: FontWeight.w800,
               letterSpacing: 1.1,
             ),
@@ -520,7 +560,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
               child: Text(
                 note,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppTheme.greyText, fontSize: 10),
+                style: const TextStyle(color: AppTheme.greyText, fontSize: 11),
               ),
             ),
           ],
@@ -558,7 +598,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         text,
         style: const TextStyle(
           color: AppTheme.deepBlue,
-          fontSize: 9,
+          fontSize: 11,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.7,
         ),

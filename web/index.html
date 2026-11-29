@@ -1,46 +1,92 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
-
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-  <!-- iOS meta tags & icons -->
+  <!-- Search engine basics -->
+  <title>MT Alchemy | People Development, Emotional Intelligence &amp; Leadership Training</title>
+  <meta name="description" content="MT Alchemy is a people-development consultancy in Malaysia. Emotional intelligence, leadership, team engagement and workplace well-being programmes, online courses and resources for individuals and organisations.">
+  <meta name="keywords" content="emotional intelligence, leadership development, workplace well-being, team engagement, corporate training, individual coaching, mindfulness, CSR, ESG, Malaysia">
+  <meta name="author" content="MT Alchemy">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#1800AC">
+
+  <!-- Social sharing -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="MT Alchemy">
+  <meta property="og:title" content="MT Alchemy | People Development Consultancy">
+  <meta property="og:description" content="Elevate your value: master human intelligence in a rapidly evolving AI-driven world. Programmes, courses and resources for individuals, teams and organisations.">
+  <meta property="og:image" content="https://kaedae-mt-alchemy.github.io/group4/icons/Icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="MT Alchemy | People Development Consultancy">
+  <meta name="twitter:description" content="Emotional intelligence, leadership and workplace well-being for individuals, teams and organisations.">
+
+  <!-- iOS meta tags and icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="mt_alchemy_app">
+  <meta name="apple-mobile-web-app-title" content="MT Alchemy">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
-
-  <title>mt_alchemy_app</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Structured data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "name": "MT Alchemy",
+    "description": "A people-development consultancy working with individuals, teams and organisations on emotional intelligence, leadership, team engagement and workplace well-being.",
+    "founder": {
+      "@type": "Person",
+      "name": "Mabel Tan KH",
+      "jobTitle": "Founder, EQ Coach, HRDC Certified Trainer"
+    }
+  }
+  </script>
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #F7F8FA; }
+    #splash {
+      position: fixed; inset: 0; z-index: 10;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #1800AC; color: #ffffff;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    #splash .brand { font-size: 28px; font-weight: 800; letter-spacing: .5px; }
+    #splash .brand span { color: #FCC930; }
+    #splash .tag { margin-top: 8px; font-size: 14px; color: #C2C7D0; }
+    #splash .spinner {
+      margin-top: 28px; width: 34px; height: 34px; border-radius: 50%;
+      border: 3px solid rgba(255,255,255,.25); border-top-color: #FCC930;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { #splash .spinner { animation: none; } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="splash" role="status" aria-live="polite">
+    <img src="icons/Icon-192.png" width="112" height="112" alt="MT Alchemy" style="border-radius:24px">
+    <div class="tag">Explore, learn and grow</div>
+    <div class="spinner" aria-hidden="true"></div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <noscript>
+    <h1>MT Alchemy</h1>
+    <p>MT Alchemy is a people-development consultancy working with individuals, teams and organisations. Our focus areas are emotional intelligence, leadership development, team engagement, workplace well-being, CSR and ESG, and customised programmes.</p>
+    <p>This website needs JavaScript to run. Please enable JavaScript to browse our services, courses and store.</p>
+  </noscript>
+
+  <script>
+    // Remove the loading screen as soon as the app has drawn its first frame.
+    window.addEventListener('flutter-first-frame', function () {
+      var splash = document.getElementById('splash');
+      if (splash) splash.remove();
+    });
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

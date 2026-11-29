@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../screens/contact_screen.dart';
 import '../theme/app_theme.dart';
+import 'fade_in.dart';
 import 'main_app_bar.dart';
+import 'page_title.dart';
+import 'site_footer.dart';
 
 /// Opens the enquiry (contact) form with some fields pre-filled.
 void openEnquiry(
@@ -26,9 +29,19 @@ void openEnquiry(
 }
 
 /// Standard page: shared header, centred 1100px column, scrolls.
-class PageShell extends StatelessWidget {
+/// [title] becomes the browser tab title ("Title | MT Alchemy").
+class PageShell extends StatefulWidget {
   final List<Widget> children;
-  const PageShell({super.key, required this.children});
+  final String? title;
+  const PageShell({super.key, required this.children, this.title});
+
+  @override
+  State<PageShell> createState() => _PageShellState();
+}
+
+class _PageShellState extends State<PageShell> with PageTitleMixin<PageShell> {
+  @override
+  String? get pageTitle => widget.title;
 
   @override
   Widget build(BuildContext context) {
@@ -36,15 +49,22 @@ class PageShell extends StatelessWidget {
       backgroundColor: AppTheme.background,
       appBar: const MainAppBar(),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1100),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [...children, const SizedBox(height: 30)],
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1100),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [...widget.children, const SizedBox(height: 30)],
+                  ),
+                ),
+              ),
             ),
-          ),
+            const SiteFooter(),
+          ],
         ),
       ),
     );
@@ -261,7 +281,16 @@ class ResponsiveGrid extends StatelessWidget {
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: [for (final ch in children) SizedBox(width: w, child: ch)],
+          children: [
+            for (var i = 0; i < children.length; i++)
+              SizedBox(
+                width: w,
+                child: FadeSlideIn(
+                  delay: Duration(milliseconds: 60 * (i % 6)),
+                  child: children[i],
+                ),
+              ),
+          ],
         );
       },
     );
