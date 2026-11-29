@@ -1,7 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../learning/certificate_utils.dart';
 import '../learning/course_models.dart';
 import '../screens/certificate_screen.dart';
 import '../theme/app_theme.dart';

@@ -9,7 +9,6 @@ import '../auth/auth_provider.dart';
 import '../learning/course_models.dart';
 import '../learning/course_service.dart';
 import '../theme/app_theme.dart';
-import '../media/file_upload.dart';
 
 const _lessonTypes = ['video', 'text', 'pdf', 'audio', 'image', 'link'];
 const _images = [
@@ -798,18 +797,6 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
                   isDense: true,
                   border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(10)),
-                ),
-              ),
-            ),
-          if (l.type != 'text' && l.type != 'video')
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: UploadButton(
-                  folder: 'lessons',
-                  label: 'Upload a file instead',
-                  onUploaded: (url) => setState(() => l.url.text = url),
                 ),
               ),
             ),

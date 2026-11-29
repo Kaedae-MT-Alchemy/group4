@@ -5,7 +5,6 @@ import '../auth/app_user.dart';
 import '../auth/auth_provider.dart';
 import '../auth/auth_widgets.dart' show Validators;
 import '../theme/app_theme.dart';
-import '../media/file_upload.dart';
 import '../payments/saved_cards.dart';
 import '../widgets/main_app_bar.dart';
 import '../widgets/stat_card.dart';
@@ -318,16 +317,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               onChanged: (_) => setState(() {}),
               decoration: _dec('Profile photo link (optional)',
                   hint: 'https://…/photo.jpg'),
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: UploadButton(
-                folder: 'profiles/${context.read<AuthProvider>().user?.uid ?? 'unknown'}',
-                extensions: const ['png', 'jpg', 'jpeg', 'webp'],
-                label: 'Upload a photo instead',
-                onUploaded: (url) => setState(() => _photo.text = url),
-              ),
             ),
             if (isIndividual) ...[
               const SizedBox(height: 18),
