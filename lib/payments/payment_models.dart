@@ -40,6 +40,10 @@ class PaymentRecord {
     required this.createdAt,
   });
 
+  /// How the customer paid, for lists.
+  String get methodLabel =>
+      cardBrand == 'Stripe' ? 'Stripe (test mode)' : '$cardBrand •••• $last4';
+
   String get kindLabel {
     switch (kind) {
       case 'course':

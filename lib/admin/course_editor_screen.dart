@@ -198,6 +198,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
   String _level = 'Beginner';
   String _image = _images.first;
   String _accent = 'purple';
+  final _stripe = TextEditingController();
   bool _featured = false;
   bool _certificate = true;
   String _status = 'draft';
@@ -263,6 +264,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
     _image = _images.contains(c.image) ? c.image : _images.first;
     _accent = _accents.contains(c.accent) ? c.accent : 'purple';
     _featured = c.featured;
+    _stripe.text = c.stripeLink;
     _certificate = c.certificate;
     _status = c.status;
     _modules.addAll(c.modules.map(_ModuleDraft.from));
@@ -275,7 +277,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
   void dispose() {
     for (final c in [
       _title, _category, _description, _about, _instructor, _hours, _price,
-      _audience, _objectives, _requirements, _passing,
+      _audience, _objectives, _requirements, _passing, _stripe,
     ]) {
       c.dispose();
     }
@@ -380,6 +382,7 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
       price: double.tryParse(_price.text.trim()) ?? 0,
       status: status,
       featured: _featured,
+      stripeLink: _stripe.text.trim(),
       image: _image,
       accent: _accent,
       certificate: _certificate,
@@ -480,6 +483,8 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
                       _text(_hours, 'Duration (hours)', number: true),
                       _text(_price, 'Price (RM, 0 = free)', number: true),
                     ]),
+                    _text(_stripe,
+                        'Stripe payment link (optional, test mode, for paid courses)'),
                     _text(_objectives, 'Learning objectives (one per line)', lines: 4),
                     _text(_requirements, 'Requirements (one per line)', lines: 2),
                   ]),

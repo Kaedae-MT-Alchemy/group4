@@ -241,6 +241,7 @@ class Course {
   final String ownerName;
   final String rejectionReason; // shown to the owner when an admin rejects
   final bool featured;
+  final String stripeLink; // optional Stripe Payment Link (test mode)
   final String image; // asset path
   final String accent; // purple | blue | yellow | green
   final bool certificate;
@@ -266,6 +267,7 @@ class Course {
     this.ownerName = '',
     this.rejectionReason = '',
     this.featured = false,
+    this.stripeLink = '',
     this.image = 'assets/images/leadership_discussion.png',
     this.accent = 'purple',
     this.certificate = true,
@@ -337,6 +339,7 @@ class Course {
       ownerName: (d['ownerName'] ?? '') as String,
       rejectionReason: (d['rejectionReason'] ?? '') as String,
       featured: (d['featured'] ?? false) as bool,
+      stripeLink: (d['stripeLink'] ?? '') as String,
       image: (d['image'] ?? 'assets/images/leadership_discussion.png') as String,
       accent: (d['accent'] ?? 'purple') as String,
       certificate: (d['certificate'] ?? true) as bool,
@@ -367,6 +370,7 @@ class Course {
         'ownerName': ownerName,
         'rejectionReason': rejectionReason,
         'featured': featured,
+        'stripeLink': stripeLink,
         'image': image,
         'accent': accent,
         'certificate': certificate,
@@ -399,6 +403,7 @@ class Course {
         ownerName: ownerName ?? this.ownerName,
         rejectionReason: rejectionReason ?? this.rejectionReason,
         featured: featured,
+        stripeLink: stripeLink,
         image: image,
         accent: accent,
         certificate: certificate,
@@ -425,6 +430,7 @@ class Course {
         'ownerName': ownerName,
         'rejectionReason': rejectionReason,
         'featured': featured,
+        'stripeLink': stripeLink,
         'image': image,
         'accent': accent,
         'certificate': certificate,

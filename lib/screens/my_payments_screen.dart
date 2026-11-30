@@ -95,7 +95,7 @@ class MyPaymentsScreen extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      '${p.kindLabel} · ${p.cardBrand} •••• ${p.last4} · ${formatDate(p.createdAt)} · ${p.reference}',
+                                      '${p.kindLabel} · ${p.methodLabel} · ${formatDate(p.createdAt)} · ${p.reference}',
                                       style: const TextStyle(color: AppTheme.greyText, fontSize: 12),
                                     ),
                                     if (p.status == 'rejected' && p.note.isNotEmpty)
