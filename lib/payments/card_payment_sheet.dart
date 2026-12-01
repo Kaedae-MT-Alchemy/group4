@@ -1,7 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../theme/app_theme.dart';
 import 'saved_cards.dart';
@@ -70,7 +69,7 @@ class _ExpiryFormatter extends TextInputFormatter {
   }
 }
 
-/// DEMO card form (Stripe-style). Accepts test cards only in spirit:
+/// DEMO card form. Accepts test cards only in spirit:
 ///   4242 4242 4242 4242  -> accepted, goes to admin review
 ///   4000 0000 0000 0002  -> declined
 ///   4000 0000 0000 9995  -> insufficient funds
@@ -79,22 +78,18 @@ Future<CardDetails?> showCardPayment(
   BuildContext context, {
   required String title,
   required double amount,
-  String stripeLink = '',
 }) {
   return showDialog<CardDetails>(
     context: context,
     barrierDismissible: false,
-    builder: (_) =>
-        _CardDialog(title: title, amount: amount, stripeLink: stripeLink),
+    builder: (_) => _CardDialog(title: title, amount: amount),
   );
 }
 
 class _CardDialog extends StatefulWidget {
   final String title;
   final double amount;
-  final String stripeLink;
-  const _CardDialog(
-      {required this.title, required this.amount, this.stripeLink = ''});
+  const _CardDialog({required this.title, required this.amount});
 
   @override
   State<_CardDialog> createState() => _CardDialogState();
@@ -113,7 +108,6 @@ class _CardDialogState extends State<_CardDialog> {
   final String? _uid = FirebaseAuth.instance.currentUser?.uid;
   SavedCard? _picked; // a saved card chosen for this payment
   bool _saveCard = false;
-  bool _stripeOpened = false; // the Stripe page has been opened in a new tab
 
   @override
   void initState() {
@@ -200,87 +194,6 @@ class _CardDialogState extends State<_CardDialog> {
     );
   }
 
-  /// Opens Stripe's own checkout page (a Payment Link in test mode) in a new
-  /// tab. The card is typed on Stripe's page, never in this app.
-  Future<void> _openStripe() async {
-    final user = FirebaseAuth.instance.currentUser;
-    final base = Uri.parse(widget.stripeLink);
-    final uri = base.replace(queryParameters: {
-      ...base.queryParameters,
-      if ((user?.email ?? '').isNotEmpty) 'prefilled_email': user!.email!,
-      if (user != null) 'client_reference_id': user.uid,
-    });
-    final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-    if (!mounted) return;
-    if (ok) {
-      setState(() => _stripeOpened = true);
-    } else {
-      setState(() => _error = 'Could not open the Stripe page. Please try again.');
-    }
-  }
-
-  /// The customer says they finished paying on Stripe. The payment is saved as
-  /// PENDING; an administrator confirms it after checking the Stripe dashboard.
-  void _stripeDone() {
-    final user = FirebaseAuth.instance.currentUser;
-    Navigator.pop(
-      context,
-      CardDetails(
-        brand: 'Stripe',
-        last4: 'TEST',
-        name: user?.displayName ?? user?.email ?? 'Stripe customer',
-      ),
-    );
-  }
-
-  Widget _stripeBlock() {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppTheme.purple.withValues(alpha: 0.07),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE4E7EC)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          const Text('Pay with Stripe (test mode)',
-              style: TextStyle(
-                  color: AppTheme.deepBlue, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 4),
-          const Text(
-            'You pay on Stripe\'s own secure page, which runs in test mode.',
-            style: TextStyle(color: AppTheme.greyText, fontSize: 12.5, height: 1.4),
-          ),
-          const SizedBox(height: 10),
-          if (!_stripeOpened)
-            ElevatedButton.icon(
-              onPressed: _busy ? null : _openStripe,
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: const Text('Open Stripe checkout'),
-            )
-          else ...[
-            const Text(
-              'Finish the payment on the Stripe tab, then come back and press the button below.',
-              style: TextStyle(fontSize: 12.5, height: 1.4),
-            ),
-            const SizedBox(height: 10),
-            ElevatedButton.icon(
-              onPressed: _stripeDone,
-              icon: const Icon(Icons.check_circle_outline, size: 18),
-              label: const Text('I have paid on Stripe'),
-            ),
-            TextButton(
-              onPressed: _openStripe,
-              child: const Text('Open the Stripe page again'),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   InputDecoration _dec(String label, {String? hint, IconData? icon}) =>
       InputDecoration(
         labelText: label,
@@ -343,17 +256,6 @@ class _CardDialogState extends State<_CardDialog> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (widget.stripeLink.isNotEmpty) ...[
-                        _stripeBlock(),
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 14),
-                          child: Center(
-                            child: Text('or pay with the demo card form',
-                                style: TextStyle(
-                                    color: AppTheme.greyText, fontSize: 12.5)),
-                          ),
-                        ),
-                      ],
                       if (_uid != null)
                         StreamBuilder<List<SavedCard>>(
                           stream: SavedCardService.instance.forUser(_uid),

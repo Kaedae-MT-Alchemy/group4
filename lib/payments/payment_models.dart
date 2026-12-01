@@ -42,7 +42,7 @@ class PaymentRecord {
 
   /// How the customer paid, for lists.
   String get methodLabel =>
-      cardBrand == 'Stripe' ? 'Stripe (test mode)' : '$cardBrand •••• $last4';
+      '$cardBrand •••• $last4';
 
   String get kindLabel {
     switch (kind) {

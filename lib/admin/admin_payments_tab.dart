@@ -183,9 +183,6 @@ class _AdminPaymentsTabState extends State<AdminPaymentsTab> {
             runSpacing: 6,
             children: [
               _fact(Icons.credit_card, p.methodLabel),
-              if (p.cardBrand == 'Stripe')
-                _fact(Icons.info_outline,
-                    'Check this payment in the Stripe dashboard before confirming'),
               _fact(Icons.person_outline, p.cardName),
               _fact(Icons.tag, p.reference),
               _fact(Icons.schedule, formatDate(p.createdAt)),

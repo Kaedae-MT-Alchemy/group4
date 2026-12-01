@@ -60,7 +60,6 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         context,
         title: course.title,
         amount: course.price,
-        stripeLink: course.stripeLink,
       );
       if (!mounted || card == null) return;
 

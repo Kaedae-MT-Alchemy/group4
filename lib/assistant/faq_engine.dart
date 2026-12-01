@@ -104,8 +104,8 @@ class FaqEngine {
       ['pay', 'payment', 'card', 'checkout', 'receipt', 'invoice', 'price',
         'cost', 'how much'],
       'Prices are shown on each course and product page. At checkout you pay '
-          'by card. This site uses a demo payment (test card 4242 4242 4242 '
-          '4242, any future date, any CVC). Your payment shows as "Pending '
+          'by card. This site uses a demo payment (test card 5555 5555 5555 '
+          '4444, any future date, any CVC). Your payment shows as "Pending '
           'review" until MT Alchemy confirms it, then you can download a '
           'receipt under My Payments. For corporate programme prices, request '
           'a quote.',

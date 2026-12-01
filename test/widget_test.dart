@@ -153,7 +153,7 @@ void main() {
   group('FAQ assistant', () {
     test('answers common questions and points to a page', () {
       final pay = FaqEngine.answer('How does payment work?');
-      expect(pay.text.contains('4242'), isTrue);
+      expect(pay.text.contains('5555'), isTrue);
 
       final course = FaqEngine.answer('how do I enrolling in a course');
       expect(course.target, AssistantTarget.courses);
